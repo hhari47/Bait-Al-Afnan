@@ -1,0 +1,30 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./type.css";
+@import "./design.css";
+.serviceMega .groupTitle:hover,
+.serviceMega .serviceItem:hover {
+  color: #785816;
+}
+.pop h2:focus {
+  outline: none;
+}
+.formfoot button:disabled,
+#feedbackForm button:disabled {
+  opacity: 0.64;
+  cursor: default;
+}
+@theme {
+  --color-navy: #10253f;
+  --color-gold: #c5a253;
+  --color-ivory: #fcf8ef;
+  --font-sans: Inter, Arial, sans-serif;
+  --font-display: Manrope, Arial, sans-serif;
+  --font-arabic: "Noto Sans Arabic", sans-serif;
+}
+@media (max-width: 650px) {
+  .hero:before,
+  .amc:after {
+    background-image: url(/media/hero-small.webp);
+  }
+}
