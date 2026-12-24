@@ -1,7 +1,8 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { Fragment, useState, useRef, useEffect } from "react";
 import { copy, type Lang } from "@/lib/content";
 import { Icon } from "./icons";
+import { trades } from "./ui";
 
 interface Props {
   lang: Lang;
@@ -19,6 +20,12 @@ type Field = [
 ];
 type Step = [string, Field[]];
 type Answers = Record<string, string[]>;
+const autoComplete: Record<string, string> = {
+  company: "organization",
+  name: "name",
+  tel: "tel",
+  email: "email",
+};
 export function RequestForm({
   lang,
   kind,
@@ -30,6 +37,7 @@ export function RequestForm({
   const { l, services, industry, svc, emirates } = copy(lang);
   const [step, setStep] = useState(0),
     [error, setError] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const business = kind === "business",
     annual = kind === "amc";
@@ -58,7 +66,7 @@ export function RequestForm({
     "trades",
     l("Choose one or more services", "اختر خدمة واحدة أو أكثر"),
     "checkbox",
-    options,
+    services.map(([name]) => name),
   ];
   const propertyFields: Field[] = [
     [
@@ -128,25 +136,59 @@ export function RequestForm({
         ];
   const review = step === steps.length,
     fields = steps[step]?.[1] ?? [];
+  const missing: Record<string, string> = {
+    trade: l("Choose the service you need.", "اختر الخدمة التي تحتاجها."),
+    trades: l("Choose at least one service.", "اختر خدمة واحدة على الأقل."),
+    property: l("Select a property type.", "اختر نوع العقار."),
+    plan: l("Select the type of maintenance.", "اختر نوع الصيانة."),
+    emirate: l(
+      "Select the emirate where the property is located.",
+      "اختر الإمارة التي يقع فيها العقار.",
+    ),
+    area: l(
+      "Enter the area and building or unit.",
+      "أدخل المنطقة واسم المبنى أو رقم الوحدة.",
+    ),
+    company: l("Enter your company name.", "أدخل اسم الشركة."),
+    name: l("Enter your full name.", "أدخل اسمك الكامل."),
+    tel: l("Enter your phone number.", "أدخل رقم هاتفك."),
+    email: l("Enter your email address.", "أدخل بريدك الإلكتروني."),
+    notes:
+      business || annual
+        ? l("Tell us what needs maintenance.", "أخبرنا بما يحتاج إلى صيانة.")
+        : l(
+            "Describe the issue and where it is happening.",
+            "صف المشكلة ومكان حدوثها.",
+          ),
+  };
+  const invalid = fields.filter(([id]) => error[id]);
+  function focusField(form: HTMLFormElement, id: string) {
+    const first = form.querySelector<HTMLElement>('[name="' + id + '"]');
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: "center", behavior: "instant" });
+  }
   useEffect(() => {
     heading.current?.closest("dialog")?.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });
   }, [step]);
   function move(form: HTMLFormElement, forward: boolean) {
+    if (editing && !forward) {
+      setStep(steps.length);
+      setEditing(false);
+      setError({});
+      return;
+    }
     const data = new FormData(form),
       values = { ...answers },
       issues: Record<string, string> = {};
-    for (const [id, , type, list] of fields) {
+    for (const [id, , type] of fields) {
       const selections = data
         .getAll(id)
         .map((v) => String(v).trim())
         .filter(Boolean);
       values[id] = selections;
       const val = selections[0];
-      if (!val && id !== "access")
-        issues[id] = list
-          ? l("Select an option.", "يرجى تحديد خيار.")
-          : l("Please complete this field.", "يرجى تعبئة هذا الحقل.");
+      if (!val && id !== "access") issues[id] = missing[id];
       else if (type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val))
         issues[id] = l(
           "Enter a valid email address.",
@@ -157,20 +199,20 @@ export function RequestForm({
         (!/^\+?[0-9٠-٩() -]+$/.test(val) ||
           !/^.{7,15}$/.test(val.replace(/[^0-9٠-٩]/g, "")))
       )
-        issues[id] = l("Enter a valid phone number.", "أدخل رقم هاتف صحيحاً.");
+        issues[id] = l(
+          "Enter a phone number with 7 to 15 digits.",
+          "أدخل رقم هاتف من ٧ إلى ١٥ رقماً.",
+        );
     }
-    setAnswers(values);
     if (forward && Object.keys(issues).length) {
       setError(issues);
-      const first = form.querySelector<HTMLElement>(
-        '[name="' + Object.keys(issues)[0] + '"]',
-      );
-      first?.focus();
-      first?.scrollIntoView({ block: "center" });
+      requestAnimationFrame(() => focusField(form, Object.keys(issues)[0]));
       return;
     }
+    setAnswers(values);
     setError({});
-    setStep(step + (forward ? 1 : -1));
+    setStep(editing ? steps.length : step + (forward ? 1 : -1));
+    setEditing(false);
   }
   if (step > steps.length)
     return (
@@ -202,10 +244,10 @@ export function RequestForm({
     );
   return (
     <>
-      <div className="progress">
+      <div className="progress" aria-hidden="true">
         <div style={{ width: ((step + 1) * 100) / (steps.length + 1) + "%" }} />
       </div>
-      <div className="tag">
+      <div className="tag" aria-live="polite">
         {l("Step", "الخطوة")} {step + 1} / {steps.length + 1}
       </div>
       <h2 tabIndex={-1} ref={heading}>
@@ -220,30 +262,65 @@ export function RequestForm({
       <form
         key={step}
         noValidate
-        autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
           move(e.currentTarget, true);
         }}
       >
+        {invalid.length > 1 && (
+          <div className="errorSummary">
+            <p>
+              {l(
+                "Check these fields before continuing",
+                "تحقق من هذه الحقول قبل المتابعة",
+              )}
+            </p>
+            {invalid.map(([id, label]) => (
+              <button
+                type="button"
+                key={id}
+                onClick={(e) => focusField(e.currentTarget.form!, id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="fields">
           {review ? (
-            <dl className="review">
-              {steps
-                .flatMap(([, group]) => group)
-                .flatMap(([id, label, , list]) =>
-                  answers[id]?.length
-                    ? [
-                        <dt key={id}>{label}</dt>,
-                        <dd key={id + "-value"} dir="auto">
-                          {answers[id]
-                            .map((v) => (list ? list[+v] : v))
-                            .join(l(", ", "، "))}
-                        </dd>,
-                      ]
-                    : [],
-                )}
-            </dl>
+            <div className="review">
+              {steps.map(([title, group], i) => (
+                <section key={title}>
+                  <div className="row">
+                    <h3>{title}</h3>
+                    <button
+                      type="button"
+                      aria-label={l("Edit ", "تعديل ") + title}
+                      onClick={() => {
+                        setEditing(true);
+                        setStep(i);
+                      }}
+                    >
+                      {l("Edit", "تعديل")}
+                    </button>
+                  </div>
+                  <dl>
+                    {group.map(([id, label, , list]) =>
+                      answers[id]?.length ? (
+                        <Fragment key={id}>
+                          <dt>{label}</dt>
+                          <dd dir="auto">
+                            {answers[id]
+                              .map((v) => (list ? list[+v] : v))
+                              .join(l(", ", "، "))}
+                          </dd>
+                        </Fragment>
+                      ) : null,
+                    )}
+                  </dl>
+                </section>
+              ))}
+            </div>
           ) : (
             fields.map(([id, label, type = "text", list]) => {
               const selected = answers[id] ?? [],
@@ -260,7 +337,12 @@ export function RequestForm({
               );
               if (type === "radio" || type === "checkbox")
                 return (
-                  <div role="group" key={id} aria-label={label}>
+                  <div
+                    role="group"
+                    key={id}
+                    aria-label={label}
+                    className="choiceGroup"
+                  >
                     <small>{label}</small>
                     <div className="choices">
                       {list?.map((name, i) => (
@@ -271,7 +353,8 @@ export function RequestForm({
                             value={i}
                             defaultChecked={selected.includes(String(i))}
                           />
-                          {name}
+                          {id === "trade" && <Icon name={trades[i]} />}
+                          <span>{name}</span>
                         </label>
                       ))}
                     </div>
@@ -280,6 +363,7 @@ export function RequestForm({
                 );
               const attr = {
                 ...props,
+                autoComplete: autoComplete[id] ?? "off",
                 defaultValue: selected[0] ?? "",
                 required: id !== "access",
               };
@@ -296,9 +380,14 @@ export function RequestForm({
                       ))}
                     </select>
                   ) : type === "textarea" ? (
-                    <textarea {...attr} maxLength={1500} />
+                    <textarea {...attr} dir="auto" maxLength={1500} />
                   ) : (
-                    <input {...attr} type={type} maxLength={150} dir="auto" />
+                    <input
+                      {...attr}
+                      type={type}
+                      maxLength={150}
+                      dir={type === "tel" || type === "email" ? "ltr" : "auto"}
+                    />
                   )}
                   {hint}
                 </label>
@@ -321,19 +410,21 @@ export function RequestForm({
             type="button"
             className="link"
             onClick={(e) =>
-              step ? move(e.currentTarget.form!, false) : close()
+              step || editing ? move(e.currentTarget.form!, false) : close()
             }
           >
-            {step ? l("Back", "رجوع") : l("Cancel", "إلغاء")}
+            {step && !editing ? l("Back", "رجوع") : l("Cancel", "إلغاء")}
           </button>
           <button className="btn" type="submit">
-            {review
-              ? business || annual
-                ? l("Submit enquiry", "إرسال الاستفسار")
-                : l("Submit request", "إرسال الطلب")
-              : step === steps.length - 1
-                ? l("Review", "مراجعة")
-                : l("Continue", "متابعة")}
+            {editing
+              ? l("Save changes", "حفظ التعديلات")
+              : review
+                ? business || annual
+                  ? l("Submit enquiry", "إرسال الاستفسار")
+                  : l("Submit request", "إرسال الطلب")
+                : step === steps.length - 1
+                  ? l("Review", "مراجعة")
+                  : l("Continue", "متابعة")}
             <Icon />
           </button>
         </div>

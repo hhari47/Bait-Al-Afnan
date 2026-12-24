@@ -3,6 +3,7 @@ import { catalogueData } from "@/lib/details";
 import { type PageProps, servicePath } from "@/lib/routes";
 import { Action, Jump, Photo, Eye, trades } from "./ui";
 import { Icon } from "./icons";
+import { ServiceFinder } from "./service-finder";
 
 export function Services({ lang, path }: PageProps) {
   const { l, services, request, svc, contact, amc } = copy(lang);
@@ -16,7 +17,7 @@ export function Services({ lang, path }: PageProps) {
     annual = i === 4,
     category = !annual && j < 0;
   const trail = (
-    <nav className="trail">
+    <nav className="trail" aria-label={l("Breadcrumb", "مسار الصفحة")}>
       <a href={"/" + lang}>{l("Home", "الرئيسية")}</a>
       <span>/</span>
       {i < 0 ? (
@@ -39,53 +40,55 @@ export function Services({ lang, path }: PageProps) {
   if (i < 0)
     return (
       <>
-        <section className="directoryTop shell iv">
+        <section className="directoryTop directoryIntro shell iv">
           {trail}
           <div className="row">
             <h1>{l("Our services", "خدماتنا")}</h1>
             <p>
               {l(
-                "Find the right service for your property. Choose a task below to see how it works and what to include in your request.",
-                "اختر الخدمة المناسبة لعقارك لمعرفة خطوات العمل والمعلومات المطلوبة.",
+                "Choose a service or search by problem, such as a leaking tap or weak cooling.",
+                "اختر خدمة أو ابحث عن المشكلة، مثل تسرب المياه أو ضعف التبريد.",
               )}
             </p>
           </div>
         </section>
-        <section className="directory shell">
-          {services.map(([name, desc, ...items], k) => (
-            <article className="tradeBlock" key={name}>
-              <a href={url(k)} className="tradeImage" aria-label={name}>
-                <Photo index={k} />
-                <span className="tradeIcon">
-                  <Icon name={trades[k]} />
-                </span>
-              </a>
-              <div>
-                <h2>
-                  <a href={url(k)}>
-                    {name} <Icon name="up" />
-                  </a>
-                </h2>
-                <p>{desc}</p>
-                {items.map((s, t) => (
-                  <Jump key={s} label={s} to={url(k, t)} style="taskLink" />
-                ))}
-              </div>
-            </article>
-          ))}
-        </section>
-        <section className="ink shell planStrip">
-          <div>
-            <Eye>{l("Ongoing maintenance", "صيانة مستمرة")}</Eye>
-            <h2>{amc}</h2>
-            <p>{data[4][0][0]}</p>
-          </div>
-          <Jump
-            label={l("Explore annual care", "استكشف الصيانة السنوية")}
-            to={url(4)}
-            style="btn"
-          />
-        </section>
+        <ServiceFinder lang={lang}>
+          <section className="directory shell" aria-label={all}>
+            {services.map(([name, desc, ...items], k) => (
+              <article className="tradeBlock" key={name}>
+                <a href={url(k)} className="tradeImage" aria-label={name}>
+                  <Photo index={k} />
+                  <span className="tradeIcon">
+                    <Icon name={trades[k]} />
+                  </span>
+                </a>
+                <div className="tradeContent">
+                  <h2>
+                    <a href={url(k)}>
+                      {name} <Icon name="up" />
+                    </a>
+                  </h2>
+                  <p>{desc}</p>
+                  {items.map((s, t) => (
+                    <Jump key={s} label={s} to={url(k, t)} style="taskLink" />
+                  ))}
+                </div>
+              </article>
+            ))}
+          </section>
+          <section className="ink shell planStrip">
+            <div>
+              <Eye>{l("Ongoing maintenance", "صيانة مستمرة")}</Eye>
+              <h2>{amc}</h2>
+              <p>{data[4][0][0]}</p>
+            </div>
+            <Jump
+              label={l("Explore annual care", "استكشف الصيانة السنوية")}
+              to={url(4)}
+              style="btn"
+            />
+          </section>
+        </ServiceFinder>
         <section className="shell unsure">
           <h2>{l("Not sure where to start?", "بحاجة إلى مساعدة؟")}</h2>
           <Jump label={contact} to={base + "contact"} arrow="up" />
@@ -115,14 +118,11 @@ export function Services({ lang, path }: PageProps) {
       annual ? "تخطيط الزيارات" : "الجدولة والمتابعة",
     ],
   );
-  let steps = l(
+  const steps = l(
     [
       "Tell us where the property is and what needs attention. Include the details listed below.",
       category
-        ? l(
-            "We review the tasks you have listed, clarify access and arrange an inspection if needed.",
-            "",
-          )
+        ? "We review the tasks you have listed, clarify access and arrange an inspection if needed."
         : info[1],
       annual
         ? "Review the proposed agreement and confirm the scope before visits are scheduled."

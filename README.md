@@ -2,6 +2,10 @@
 
 Mobile-first Next.js foundation for the approved English and Arabic website. Open `/en` or `/ar`. The root redirects to English. Both languages share the same visual components, with separate direction and content.
 
+## Phase 2 preview
+
+Open `/en/services` or `/ar/services` and try “leaking tap” or “تسريب”. The search accepts both languages and opens the selected task in the current site language. Start a request from the task page to carry that selection into the form. On the review screen, edit one section and save or cancel without re-entering the other details.
+
 ## Local development
 
 Use Node 24 and npm. From this repository root run
@@ -24,7 +28,7 @@ npm run build
 npm test
 ```
 
-The tests start a local production server on port 3211. They cover both languages, page layout, mouse navigation, tap interactions, request validation and the customer review preview. Test real iOS Safari and Android Chrome, on-screen keyboards and orientation changes before release.
+The tests start a local production server on port 3211. They check every English and Arabic page at six widths, plus desktop menus, keyboard navigation, touch interactions, service search, the three enquiry forms and the customer review preview. Test real iOS Safari and Android Chrome, on-screen keyboards and orientation changes before release.
 
 ## Project map
 

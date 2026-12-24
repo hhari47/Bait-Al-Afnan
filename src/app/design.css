@@ -915,7 +915,8 @@ dialog::backdrop {
 }
 .field :focus {
   border-color: var(--b);
-  outline: 2px solid #31567533;
+  outline: 2px solid var(--b);
+  outline-offset: 2px;
 }
 .field [aria-invalid="true"] {
   border-color: #ad342d;
@@ -937,10 +938,57 @@ dialog::backdrop {
   padding: 13px 16px;
   transition: 0.18s;
 }
-.choice:has(:checked),
-.choice:hover {
+.choice:has(:checked) {
   background: var(--i);
-  border-color: var(--b);
+  border-color: var(--n);
+}
+.choice:has(:focus-visible) {
+  outline: 2px solid var(--b);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .choice:hover {
+    border-color: var(--b);
+  }
+}
+.choice svg {
+  color: var(--b);
+  margin-inline-start: auto;
+  order: 2;
+}
+.choice:has(:checked) svg {
+  color: #826122;
+}
+.choiceGroup > small {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 14px;
+}
+.choice input,
+.review button,
+.errorSummary button {
+  scroll-margin-block: 62px 96px;
+}
+.field input:is([type="email"], [type="tel"]) {
+  text-align: match-parent;
+}
+.errorSummary {
+  padding: 12px 14px;
+  border-inline-start: 2px solid #a32b24;
+  background: #faede4;
+}
+.errorSummary p {
+  font-size: 15px;
+  color: #87221f;
+  font-weight: 600;
+}
+.errorSummary button {
+  font-size: 14px;
+  display: block;
+  min-height: 44px;
+  width: 100%;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .choice input {
   width: 18px;
@@ -956,20 +1004,52 @@ dialog::backdrop {
   color: #526175;
 }
 .review {
-  font-size: 14px;
+  font-size: 15px;
   overflow-wrap: anywhere;
-  display: grid;
-  grid-template-columns: 35% 1fr;
-  margin: 24px 0;
+  min-width: 0;
 }
-.review > * {
-  padding: 8px;
+.review section {
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
+}
+.review section + section {
+  margin-top: 14px;
+}
+.review .row {
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.review h3 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+.review button {
+  color: var(--b);
+  min-height: 44px;
+  min-width: 48px;
+  text-align: end;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.review dl {
   margin: 0;
-  white-space: pre-wrap;
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  gap: 7px 14px;
 }
 .review dt {
-  font-weight: 600;
+  color: #516378;
+  font-size: 14px;
+}
+.review dd {
+  margin: 0;
+  white-space: pre-wrap;
+  font-weight: 500;
+}
+.review section:last-child {
+  border: 0;
+  padding-bottom: 0;
 }
 .success {
   color: #216347;
@@ -1302,15 +1382,12 @@ dialog::backdrop {
   .pop .photo {
     height: 180px;
   }
-  .review {
+  .review dl {
     grid-template-columns: 1fr;
+    gap: 1px;
   }
-  .review dt {
-    border: 0;
-    padding-bottom: 0;
-  }
-  .review dd {
-    padding-top: 0;
+  .review dd + dt {
+    margin-top: 8px;
   }
   .formfoot {
     gap: 10px;
@@ -3242,13 +3319,13 @@ dialog {
   .pop {
     padding-block: 18px;
   }
-  .pop .row:first-child {
+  .pop > .row:first-child {
     position: sticky;
     top: -18px;
     z-index: 2;
     background: var(--ivory);
   }
-  .drawer .pop .row:first-child {
+  .drawer .pop > .row:first-child {
     top: -25px;
   }
 }
@@ -3613,7 +3690,7 @@ dialog {
   .drawer .pop {
     padding-block: 12px max(20px, env(safe-area-inset-bottom));
   }
-  .drawer .pop .row:first-child {
+  .drawer .pop > .row:first-child {
     position: sticky;
     top: -12px;
     background: var(--ivory);

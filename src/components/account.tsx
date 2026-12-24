@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { copy, type Lang } from "@/lib/content";
 import { Photo, Eye, Action } from "./ui";
 import { Icon } from "./icons";
@@ -13,7 +13,21 @@ export function Account({ lang }: { lang: Lang }) {
     [share, allow] = useState(false);
   const title = l("My services", "خدماتي"),
     review = l("Write a review", "اكتب تقييماً");
+  const [hovered, hover] = useState(0);
+  const ratingDescriptions = l(
+    ["", "Poor", "Fair", "Good", "Very good", "Excellent"],
+    ["", "ضعيف", "مقبول", "جيد", "جيد جداً", "ممتاز"],
+  );
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!show) return;
+    const title = panel.current?.querySelector("h2");
+    title?.focus({ preventScroll: true });
+    if (title && (stage !== "edit" || text.length > 0))
+      panel.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [show, stage]);
   const navigate = (next: boolean) => {
+    hover(0);
     setShow(next);
     window.scrollTo(0, 0);
   };
@@ -101,7 +115,7 @@ export function Account({ lang }: { lang: Lang }) {
   );
   return (
     <section className="shell feedbackPage">
-      <nav className="trail">
+      <nav className="trail" aria-label={l("Breadcrumb", "مسار الصفحة")}>
         <button className="font-semibold" onClick={() => navigate(false)}>
           {title}
         </button>
@@ -119,7 +133,7 @@ export function Account({ lang }: { lang: Lang }) {
             )}
           </p>
         </div>
-        <div id="reviewPanel">
+        <div id="reviewPanel" ref={panel}>
           {stage === "edit" ? (
             <form
               id="feedbackForm"
@@ -128,25 +142,34 @@ export function Account({ lang }: { lang: Lang }) {
                 if (text.trim() && stars) setStage("preview");
               }}
             >
-              <h2>{review}</h2>
+              <h2 tabIndex={-1}>{review}</h2>
               {notice}
               <fieldset>
                 <legend>{l("Your rating", "تقييمك")}</legend>
-                <div className="starRow">
+                <div className="starRow" onPointerLeave={() => hover(0)}>
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <label key={n} className={stars >= n ? "lit" : ""}>
+                    <label
+                      key={n}
+                      onPointerEnter={(e) => {
+                        if (e.pointerType === "mouse") hover(n);
+                      }}
+                      className={(hovered || stars) >= n ? "lit" : ""}
+                    >
                       <input
                         type="radio"
                         name="stars"
                         required
                         checked={stars === n}
-                        aria-label={n + " / 5"}
+                        aria-label={n + " / 5 · " + ratingDescriptions[n]}
                         onChange={() => rate(n)}
                       />
                       {star}
                     </label>
                   ))}
                 </div>
+                <output className="scoreHint">
+                  {ratingDescriptions[hovered || stars]}
+                </output>
               </fieldset>
               <label className="field">
                 {l("Your review", "تقييمك")}
@@ -159,6 +182,9 @@ export function Account({ lang }: { lang: Lang }) {
                   rows={4}
                 />
               </label>
+              <div className="reviewCount" dir="ltr">
+                {text.length} / 1000
+              </div>
               <label className="field">
                 {l("Display name (optional)", "الاسم المعروض (اختياري)")}
                 <input
@@ -185,7 +211,7 @@ export function Account({ lang }: { lang: Lang }) {
             </form>
           ) : (
             <div className="reviewResult">
-              <h2>
+              <h2 tabIndex={-1}>
                 {stage === "done"
                   ? l("Thank you for your feedback.", "شكراً لملاحظاتك.")
                   : l("Check your review", "راجع تقييمك")}

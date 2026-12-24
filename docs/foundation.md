@@ -1,4 +1,8 @@
-# Phase 1 boundaries and data plan
+# Website preview and data plan
+
+## Fresh build
+
+Use a new client-owned Supabase project for the backend. No AWS access, integration with the old site or customer data import is needed. Keep the current site running independently. Plan to use the existing Hostinger hosting and domain at launch, subject to checking the hosting plan.
 
 ## Local data
 
@@ -20,12 +24,12 @@ Build one complete request before expanding administration. Keep a guest path fo
 | Quotations, approvals and visits | Preserve revisions. Confirm a visit after approval and staff scheduling. Store timestamps with a time zone and display them in Asia/Dubai. |
 | Work orders, assignments and reviews | Staff manage assignments in the admin dashboard. Check job ownership and completion on the server before allowing a review. Require consent and moderation before publication. |
 | Annual contracts, invoices and documents | Restrict access to the relevant customer and authorised staff. Use private storage. |
-| Notification delivery | Preserve the existing acknowledgement and record delivery attempts to avoid duplicate mail. |
+| Notification delivery | Build a new acknowledgement for each accepted request. Record delivery attempts to avoid duplicate mail. |
 
 Implement these tables and their role policies in later migrations. Test isolation between two unrelated customers and two commercial organisations before connecting real records.
 
 ## Handover and release
 
-1. Compare the existing live site's source, route list and form handler with this build once access is available. Identify the current acknowledgement trigger before enabling delivery. Preserve Zoho and mail DNS.
+1. Test the new acknowledgement with sample requests and a test inbox. Leave the existing Zoho settings and mail DNS untouched.
 2. Use a client-owned Supabase organisation with separate staging and production projects. Give developers individual access. Keep GitHub access, hosting and recovery details under client control at handover.
-3. Validate the English and Arabic journeys with real phones and test data. Verify backups and rollback before connecting the live domain. No live deployment is part of Phase 1.
+3. Validate the English and Arabic journeys with real phones and test data. Verify backups and rollback before connecting the live domain. Phases 1 and 2 are local previews.

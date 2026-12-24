@@ -22,6 +22,7 @@ export function Navigation({ lang, path }: PageProps) {
   const [active, setActive] = useState(-1),
     [stuck, setStuck] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
+  const header = useRef<HTMLElement>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const base = "/" + lang + "/",
     home = "/" + lang + "#top";
@@ -75,10 +76,31 @@ export function Navigation({ lang, path }: PageProps) {
     function outside(e: Event) {
       if (!(e.target as Element)?.closest(".serviceDrop")) open(-1);
     }
+    function escape(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      const trigger = header.current?.querySelector<HTMLButtonElement>(
+        'button[aria-expanded="true"]',
+      );
+      if (!trigger) return;
+      open(-1);
+      if (trigger.parentElement?.contains(document.activeElement))
+        trigger.focus();
+    }
+    const compact = matchMedia("(max-width:1120px)");
+    function resetMenus() {
+      open(-1);
+      drawer.current?.close();
+    }
+    compact.addEventListener("change", resetMenus);
+    window.addEventListener("pageshow", resetMenus);
+    document.addEventListener("keydown", escape);
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
     return () => {
       clearTimeout(timeout.current);
+      compact.removeEventListener("change", resetMenus);
+      window.removeEventListener("pageshow", resetMenus);
+      document.removeEventListener("keydown", escape);
       window.removeEventListener("scroll", update);
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
@@ -92,7 +114,7 @@ export function Navigation({ lang, path }: PageProps) {
           "صيانة العقارات والخدمات الفنية · الإمارات العربية المتحدة",
         )}
       </div>
-      <header className={stuck ? "stuck" : ""}>
+      <header ref={header} className={stuck ? "stuck" : ""}>
         <div className="nav shell">
           <Logo lang={lang} />
           <nav
@@ -111,11 +133,8 @@ export function Navigation({ lang, path }: PageProps) {
                   if (e.pointerType === "mouse")
                     timeout.current = setTimeout(() => open(-1), 140);
                 }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    open(-1);
-                    e.currentTarget.querySelector("button")?.focus();
-                  }
+                onFocus={() => {
+                  if (active !== i) open(-1);
                 }}
               >
                 <button
@@ -209,6 +228,8 @@ export function Navigation({ lang, path }: PageProps) {
             {accountLink}
             <a
               className="langs"
+              hrefLang={ar ? "en" : "ar"}
+              lang={ar ? "en" : "ar"}
               href={"/" + (ar ? "en" : "ar") + (path ? "/" + path : "")}
             >
               <Icon name="globe" />
@@ -217,7 +238,12 @@ export function Navigation({ lang, path }: PageProps) {
             <button
               className="hamb"
               aria-label={l("Menu", "القائمة")}
-              onClick={() => drawer.current?.showModal()}
+              aria-haspopup="dialog"
+              aria-controls="site-drawer"
+              onClick={() => {
+                drawer.current?.showModal();
+                drawer.current?.scrollTo(0, 0);
+              }}
             >
               <Icon name="menu" />
             </button>
@@ -225,9 +251,15 @@ export function Navigation({ lang, path }: PageProps) {
         </div>
       </header>
       <dialog
+        id="site-drawer"
         ref={drawer}
         className="drawer"
         aria-label={l("Menu", "القائمة")}
+        onClose={() =>
+          drawer.current?.querySelectorAll("details").forEach((section) => {
+            section.open = false;
+          })
+        }
         onClick={(e) => {
           if (
             e.target === drawer.current ||
@@ -246,7 +278,7 @@ export function Navigation({ lang, path }: PageProps) {
           {homeLink}
           {accountLink}
           {groups.map((label, i) => (
-            <details key={label}>
+            <details key={label} name="navigation-sections">
               <summary>{label}</summary>
               <a href={base + (i ? "industries" : "services")}>
                 {l("View all", "عرض الكل")} · {label}

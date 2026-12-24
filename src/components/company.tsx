@@ -7,7 +7,6 @@ export function CompanyPage({ lang, path }: PageProps) {
   const {
       l,
       ar,
-      services,
       industry,
       about,
       projects,
@@ -21,7 +20,7 @@ export function CompanyPage({ lang, path }: PageProps) {
     } = copy(lang),
     base = "/" + lang + "/";
   const crumbs = (label: string, sub = false) => (
-    <nav className="trail">
+    <nav className="trail" aria-label={l("Breadcrumb", "مسار الصفحة")}>
       <a href={"/" + lang}>{l("Home", "الرئيسية")}</a>
       <span>/</span>
       {sub && (

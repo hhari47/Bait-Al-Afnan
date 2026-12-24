@@ -29,6 +29,20 @@ export function Home({ lang }: { lang: Lang }) {
   const base = "/" + lang + "/";
   return (
     <>
+      <link
+        rel="preload"
+        as="image"
+        href="/media/hero-small.webp"
+        media="(max-width: 650px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/media/hero.webp"
+        media="(width > 650px)"
+        fetchPriority="high"
+      />
       <section className="hero shell">
         <div>
           <Eye>
@@ -76,7 +90,12 @@ export function Home({ lang }: { lang: Lang }) {
           <Jump label={amc} to={base + servicePath(4)} arrow="up" />
         </div>
       </section>
-      <section className="shell care" id="help" aria-labelledby="careTitle">
+      <section
+        className="shell care"
+        id="help"
+        aria-labelledby="careTitle"
+        tabIndex={-1}
+      >
         <div className="careIntro">
           <h2 id="careTitle">
             {l("How can we help you today?", "كيف يمكننا مساعدتك اليوم؟")}

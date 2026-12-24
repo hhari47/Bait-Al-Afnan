@@ -2,12 +2,115 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./type.css";
 @import "./design.css";
+@import "./catalogue.css";
 .serviceMega .groupTitle:hover,
 .serviceMega .serviceItem:hover {
   color: #785816;
 }
 .pop h2:focus {
   outline: none;
+}
+#reviewPanel {
+  scroll-margin-top: 12px;
+}
+#reviewPanel h2:focus {
+  outline: none;
+}
+#reviewPanel .scoreHint {
+  display: block;
+  min-height: 1.6em;
+  font-size: 14px;
+  color: var(--b);
+}
+.reviewCount {
+  font-size: 13px;
+  color: var(--b);
+  text-align: end;
+  margin-top: 4px;
+}
+#reviewPanel .starRow label {
+  width: min(20%, 48px);
+  min-height: 48px;
+}
+.feedbackPage .trail button {
+  min-height: 44px;
+}
+.drawer .pop :is(a, button) {
+  min-height: 48px;
+}
+.drawer .pop a[aria-current="page"] {
+  color: #705119;
+  font-weight: 650;
+}
+.drawer .pop details a {
+  padding-inline-start: 15px;
+  border-inline-start: 2px solid var(--line);
+}
+.drawer .pop details a:first-of-type {
+  border-color: var(--g);
+  font-weight: 600;
+}
+.drawer .pop details a:last-of-type {
+  margin-bottom: 14px;
+}
+.drawer .pop details a:focus-visible {
+  outline-offset: -2px;
+}
+.drawer .pop details[open] summary {
+  color: #785816;
+}
+.langs:lang(en) {
+  letter-spacing: 0;
+}
+.serviceMega a:focus-visible {
+  outline-offset: 0;
+}
+@media (max-width: 1120px) {
+  .drawer .pop > .row:first-child {
+    position: sticky;
+    background: var(--ivory);
+    z-index: 2;
+    top: -25px;
+  }
+}
+@media (hover: none) {
+  .btn:active,
+  .taskLink:active,
+  .drawer a:active {
+    filter: brightness(0.95);
+  }
+  .taskLink:hover {
+    padding-inline-start: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    main details::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      overflow: clip;
+      transition:
+        height 0.22s ease,
+        content-visibility 0.22s allow-discrete;
+    }
+    main details[open]::details-content {
+      height: auto;
+    }
+  }
+  @media (min-width: 651px) {
+    .step:nth-child(2):after,
+    .step:nth-child(2) b {
+      transition-delay: 0.18s;
+    }
+    .step:nth-child(3):after,
+    .step:nth-child(3) b {
+      transition-delay: 0.36s;
+    }
+    .step:nth-child(4):after,
+    .step:nth-child(4) b {
+      transition-delay: 0.54s;
+    }
+  }
 }
 .formfoot button:disabled,
 #feedbackForm button:disabled {
@@ -23,8 +126,63 @@
   --font-arabic: "Noto Sans Arabic", sans-serif;
 }
 @media (max-width: 650px) {
+  .drawer .pop > .row:first-child {
+    top: -12px;
+  }
+  .drawer .pop details summary {
+    padding-block: 12px;
+  }
+  dialog:not(.drawer) {
+    max-height: min(100dvh, var(--view-height, 100dvh));
+  }
+  .pop .row.formfoot button {
+    min-height: 48px;
+  }
+  .pop .formfoot {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .pop:has(form) > .row:first-child {
+    position: sticky;
+    top: -12px;
+    background: var(--ivory);
+    z-index: 2;
+  }
+  .pop:has(form) > .row:first-child .eyebrow {
+    max-width: 80%;
+    line-height: 1.45;
+  }
+  .pop .field :is(input, select, textarea) {
+    min-height: 48px;
+    scroll-margin-block: 72px 95px;
+  }
+  .pop .field textarea {
+    min-height: 110px;
+  }
+  .pop .choice {
+    min-height: 52px;
+    gap: 12px;
+  }
+  .pop .choiceGroup > small {
+    font-size: 14px;
+  }
+  .pop .choiceGroup input {
+    width: 20px;
+    height: 20px;
+  }
+  .field :is(input, select, textarea):lang(ar) {
+    font-size: 16px;
+  }
+  .inside .detailGrid .link:lang(ar) {
+    font-size: 15px;
+  }
   .hero:before,
   .amc:after {
     background-image: url(/media/hero-small.webp);
+  }
+}
+@media (max-height: 440px) {
+  .pop:has(form) > .row:first-child,
+  .pop .formfoot {
+    position: static;
   }
 }

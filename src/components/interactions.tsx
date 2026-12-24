@@ -26,19 +26,37 @@ export function Interactions({ lang, path }: PageProps) {
       ? amc
       : (services[trade]?.[0] ?? l("property maintenance", "صيانة العقارات"));
   useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries)
-        if (entry.isIntersecting) {
-          entry.target.classList.add("seen", "live");
-          observer.unobserve(entry.target);
-        }
+    const animate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          if (entry.isIntersecting) {
+            entry.target.classList.add("seen");
+            observer.unobserve(entry.target);
+          }
+      },
+      { rootMargin: "0px 0px -4% 0px" },
+    );
+    const progress = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          if (entry.isIntersecting || entry.boundingClientRect.top < 0) {
+            entry.target.classList.add("live");
+            progress.unobserve(entry.target);
+          }
+      },
+      { rootMargin: "0px 0px -30% 0px" },
+    );
+    document.querySelectorAll(".step").forEach((el) => {
+      if (animate) progress.observe(el);
+      else el.classList.add("live");
     });
     document
       .querySelectorAll(
         ".scopeGrid>a,.tradeBlock,.principle,.careIntro,.careCard,.sectionTitle,.split>div,.industry,.strengths>div,.step,.amc h2,.final h2",
       )
       .forEach((el) => {
-        if (el.getBoundingClientRect().top > innerHeight)
+        if (animate && el.getBoundingClientRect().top > innerHeight)
           el.classList.add("reveal");
         observer.observe(el);
       });
@@ -77,12 +95,32 @@ export function Interactions({ lang, path }: PageProps) {
     document.addEventListener("click", onClick);
     return () => {
       observer.disconnect();
+      progress.disconnect();
       document.removeEventListener("click", onClick);
     };
   }, [lang]);
   useEffect(() => {
-    if (action) modal.current?.showModal();
+    if (!action || !modal.current) return;
+    const dialog = modal.current;
+    dialog.showModal();
+    dialog
+      .querySelector<HTMLElement>("h2[tabindex]")
+      ?.focus({ preventScroll: true });
+    dialog.scrollTo(0, 0);
+    const viewport = window.visualViewport;
+    function fitKeyboard() {
+      if (viewport)
+        dialog.style.setProperty("--view-height", viewport.height + "px");
+    }
+    fitKeyboard();
+    viewport?.addEventListener("resize", fitKeyboard);
+    return () => viewport?.removeEventListener("resize", fitKeyboard);
   }, [action]);
+  useEffect(() => {
+    if (!message || action) return;
+    const timer = setTimeout(() => setMessage(""), 3500);
+    return () => clearTimeout(timer);
+  }, [message, action]);
   const title =
     action === "business"
       ? proposal
@@ -100,7 +138,7 @@ export function Interactions({ lang, path }: PageProps) {
           className="fixed bottom-4 start-4 z-50 bg-navy p-4 text-ivory"
           onClick={() => setMessage("")}
         >
-          {message}
+          <span role="status">{message}</span>
         </button>
       )}
       <dialog
@@ -108,7 +146,11 @@ export function Interactions({ lang, path }: PageProps) {
         aria-label={title}
         onClose={() => setAction("")}
         onClick={(e) => {
-          if (e.target === modal.current) modal.current?.close();
+          if (
+            e.target === modal.current &&
+            !modal.current?.querySelector("form")
+          )
+            modal.current?.close();
         }}
       >
         <div className="pop">
