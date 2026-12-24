@@ -1,10 +1,18 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFile, readdir } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { checkIntake } from "./check-intake.mjs";
 const db = new PGlite();
 try {
-  // Supply the two PostgreSQL roles normally created by Supabase.
-  await db.exec("create role anon; create role authenticated;");
+  // Model the browser and server roles, including permissive defaults on
+  // public functions so that accidentally missing a revoke fails the tests.
+  await db.exec(`
+    create role anon;
+    create role authenticated;
+    create role service_role bypassrls;
+    alter default privileges in schema public
+      grant execute on functions to anon, authenticated, service_role;
+  `);
   const dir = "supabase/migrations";
   for (const file of (await readdir(dir))
     .filter((f) => f.endsWith(".sql"))
@@ -47,6 +55,7 @@ try {
     await db.exec("reset role");
   }
   console.log("Migration, seeds and read-only policies passed for both roles.");
+  await checkIntake(db);
 } finally {
   await db.close();
 }

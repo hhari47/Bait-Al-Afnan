@@ -12,15 +12,32 @@ The Supabase CLI is pinned in the lockfile. With Docker Desktop or a compatible 
 
 The first migration provides service categories and service areas. Only published categories are readable through the public roles. Availability starts at `verify` for every emirate. The public website still reads approved preview content from TypeScript. Treat the seed rows as development examples.
 
+## Phase 3 request storage
+
+Suppose a hotel in Dubai needs AC and plumbing work. A **table** groups similar records and a **row** is one record. The [migration](../supabase/migrations/20261224000100_request_intake.sql) is the file of instructions that sets up these tables.
+
+| Table | What gets saved for this hotel |
+| --- | --- |
+| `intake.requests` | One row for the hotel's contact details, location, notes, time and status of `received`. The database assigns a unique request ID. |
+| `intake.request_services` | Two rows, one for AC and one for plumbing. Each uses the same request ID so the team knows they belong together. |
+
+The database function `public.submit_service_request` saves the whole enquiry in one operation. If any part fails, the database discards the incomplete request. The returned ID is a receipt. A visit still needs to be scheduled.
+
+The database keeps the tables in a separate schema called `intake`. Keep that schema out of the list of exposed API schemas. Only the backend can use the submission function through the server role. Both signed-in and guest browser roles are denied direct access. The [local checks](../scripts/check-intake.mjs) simulate those roles and also verify that row-level security hides the records if read permissions are granted accidentally.
+
 ## Next integration milestone
 
-Build one complete request before expanding administration. Keep a guest path for residents. Collect minimal contact data, validate server-side, rate limit and prevent duplicate requests. Return a receipt only after a successful database write. Receiving a request never reserves a visit.
+The client creates the [Supabase organisation](https://supabase.com/docs/guides/platform/access-control) and retains ownership. Invite developers with individual accounts. Apply the migrations in order to a fresh test project and load the development catalogue from `supabase/seed.sql` there. Check the hosted roles and API with sample details before connecting the form. Keep [secret keys](https://supabase.com/docs/guides/getting-started/api-keys) in the backend environment only.
+
+Build one server endpoint for the form. Keep a guest path, validate fields, rate limit attempts and avoid logging personal details. Map the form's option numbers to the stored service, task, property and emirate codes. Send `service`, `business` or `amc` as the request kind. An annual enquiry lists its actual trades. Use `one-time`, `annual` or `both` for the business plan.
+
+Generate a UUID for `p_submission_id` once per submission. Reuse it when retrying the same answers after a connection failure. Editing the answers for a new submission requires a new ID. Show the returned receipt only after a successful save. A receipt alone never grants read access.
 
 | Planned records | Relationship and access |
 | --- | --- |
 | Profiles and organisation memberships | Link verified identities to customers and authorised staff. Scope commercial users to their own organisations. |
 | Properties | Connect each site to a customer or organisation and a service area. |
-| Requests, requested services and status history | One request can cover multiple trades. Only staff can change operational status. Guest submissions must never grant read access by email alone. |
+| Request ownership and status history | Link the existing request to a verified customer when appropriate. Only staff can change operational status. Guest submissions must never grant read access by email alone. |
 | Quotations, approvals and visits | Preserve revisions. Confirm a visit after approval and staff scheduling. Store timestamps with a time zone and display them in Asia/Dubai. |
 | Work orders, assignments and reviews | Staff manage assignments in the admin dashboard. Check job ownership and completion on the server before allowing a review. Require consent and moderation before publication. |
 | Annual contracts, invoices and documents | Restrict access to the relevant customer and authorised staff. Use private storage. |

@@ -6,6 +6,12 @@ Mobile-first Next.js foundation for the approved English and Arabic website. Ope
 
 Open `/en/services` or `/ar/services` and try “leaking tap” or “تسريب”. The search accepts both languages and opens the selected task in the current site language. Start a request from the task page to carry that selection into the form. On the review screen, edit one section and save or cancel without re-entering the other details.
 
+## Phase 3 database
+
+Run `npm run db:check` to create a temporary PostgreSQL database, load the sample catalogue and try the three enquiry types. The checks include English and Arabic details, invalid selections, duplicate submissions and access restrictions. The sample database disappears when the command finishes. The website still runs in preview mode.
+
+See [how a request is saved](docs/foundation.md#phase-3-request-storage) for the two tables and the next connection step.
+
 ## Local development
 
 Use Node 24 and npm. From this repository root run
