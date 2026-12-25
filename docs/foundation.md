@@ -2,7 +2,9 @@
 
 ## Fresh build
 
-Use a new client-owned Supabase project for the backend. No AWS access, integration with the old site or customer data import is needed. Keep the current site running independently. Plan to use the existing Hostinger hosting and domain at launch, subject to checking the hosting plan.
+Use the developer’s own Supabase login to create a separate organisation named **Bait Al Afnan** on the Free plan. Keep only this client’s projects in it. The developer will manage it during development and hand ownership to the client before launch.
+
+No AWS access, integration with the old site or customer data import is needed. Keep the current site running independently. Plan to use the existing Hostinger hosting and domain at launch, subject to checking the hosting plan.
 
 ## Local data
 
@@ -25,11 +27,21 @@ The database function `public.submit_service_request` saves the whole enquiry in
 
 The database keeps the tables in a separate schema called `intake`. Keep that schema out of the list of exposed API schemas. Only the backend can use the submission function through the server role. Both signed-in and guest browser roles are denied direct access. The [local checks](../scripts/check-intake.mjs) simulate those roles and also verify that row-level security hides the records if read permissions are granted accidentally.
 
-## Next integration milestone
+## Hosted development database
 
-The client creates the [Supabase organisation](https://supabase.com/docs/guides/platform/access-control) and retains ownership. Invite developers with individual accounts. Apply the migrations in order to a fresh test project and load the development catalogue from `supabase/seed.sql` there. Check the hosted roles and API with sample details before connecting the form. Keep [secret keys](https://supabase.com/docs/guides/getting-started/api-keys) in the backend environment only.
+The Free project `bait-al-afnan-dev` is in the Bait Al Afnan organisation in South Asia (Mumbai). The SQL Editor applied both migrations from commit `bd343eb` and the development catalogue in a single transaction. The database contains five service categories and seven emirates. Use sample details only.
 
-Build one server endpoint for the form. Keep a guest path, validate fields, rate limit attempts and avoid logging personal details. Map the form's option numbers to the stored service, task, property and emirate codes. Send `service`, `business` or `amc` as the request kind. An annual enquiry lists its actual trades. Use `one-time`, `annual` or `both` for the business plan.
+Hosted checks verified row-level security on all four tables and the function permissions. The server role submitted one example of each form, including an Arabic annual request. A retry returned the same receipt. Guest and signed-in roles could not read private data. The tests rolled back and both request tables had zero rows afterwards.
+
+The local Supabase CLI is still unlinked. Before its first remote migration, verify the target and compare the database with the migration files. The SQL Editor did not register versions in CLI history. If missing, mark `20261223000100` and `20261224000100` as applied with the CLI migration repair command on this verified development project only. Check the migration list and dry run before any push. Fresh projects need the actual migrations.
+
+## Phase 4 request API
+
+Test the hosted API with sample details before connecting the form. Keep [secret keys](https://supabase.com/docs/guides/getting-started/api-keys) in the backend environment only.
+
+The browser sends the selected options to [the request endpoint](../src/app/api/requests/route.ts). The [validator](../src/lib/intake.ts) converts them to service, task, property and emirate codes and normalises Arabic phone digits. The server accepts `service`, `business` and `amc` requests. An annual enquiry lists its actual trades. The business plan is one of `one-time`, `annual` and `both`.
+
+The development server limits the request body to 24 KiB and applies per-process and per-email limits. Before production, configure shared abuse protection across server instances, HTTPS, a fixed origin and a retention policy. Confirm the hosting plan can run a Next.js server or deploy the endpoint separately. A static file upload alone cannot run the request handler.
 
 Generate a UUID for `p_submission_id` once per submission. Reuse it when retrying the same answers after a connection failure. Editing the answers for a new submission requires a new ID. Show the returned receipt only after a successful save. A receipt alone never grants read access.
 
@@ -48,5 +60,6 @@ Implement these tables and their role policies in later migrations. Test isolati
 ## Handover and release
 
 1. Test the new acknowledgement with sample requests and a test inbox. Leave the existing Zoho settings and mail DNS untouched.
-2. Use a client-owned Supabase organisation with separate staging and production projects. Give developers individual access. Keep GitHub access, hosting and recovery details under client control at handover.
-3. Validate the English and Arabic journeys with real phones and test data. Verify backups and rollback before connecting the live domain. Phases 1 and 2 are local previews.
+2. Before production, invite the client’s business email as an [Owner of the Supabase organisation](https://supabase.com/docs/guides/platform/access-control). The client accepts with their own account and confirms access to the project, team and billing settings. Each person keeps their own login.
+3. After acceptance, the client can change the developer’s role to Developer for maintenance or remove access. Keep production separate from the test project. Confirm that the client controls GitHub access, hosting and recovery details.
+4. Validate the English and Arabic journeys with real phones and test data. Verify backups and rollback before connecting the live domain. Phases 1 and 2 are local previews.

@@ -12,6 +12,22 @@ Run `npm run db:check` to create a temporary PostgreSQL database, load the sampl
 
 See [how a request is saved](docs/foundation.md#phase-3-request-storage) for the two tables and the next connection step.
 
+## Phase 4 request API
+
+The three enquiry forms send a JSON message to `POST /api/requests`. The server checks the form type, contact details, emirate and task, then calls the database function `submit_service_request`. A verified reference number means the database saved the request. A visit still needs separate confirmation.
+
+To test the complete flow without cloud access, use Node 24 and run the following from the repository root.
+
+```sh
+npm ci
+npm run build
+npm run start:local
+```
+
+Open [the services list](http://127.0.0.1:3000/en/services) and use sample details. This mode starts a temporary PostgreSQL database on this computer. Closing the server clears all sample requests. Automated browser tests also use this isolated database.
+
+For a hosted development project, apply the migrations and load the sample catalogue once. Configure `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the server environment. Use a dedicated backend secret key. Keep it out of Git, browser code, shared folders and logs. See [.env.example](.env.example) for variable names. Set `BAF_SITE_ORIGIN` to the exact browser origin behind a proxy. Start the build with `npm start`. A missing connection returns an error and keeps the answers in the form.
+
 ## Local development
 
 Use Node 24 and npm. From this repository root run
@@ -21,7 +37,7 @@ npm ci
 npm run dev
 ```
 
-Open [the local homepage](http://127.0.0.1:3000/en). No cloud credentials are needed. The original design preview is independent of this project.
+Open [the local homepage](http://127.0.0.1:3000/en). The pages can be edited without cloud credentials. Use the temporary database instructions above for a complete offline booking test.
 
 ## Verify a release candidate
 
@@ -47,6 +63,6 @@ The tests start a local production server on port 3211. They check every English
 
 ## Preview boundaries
 
-The service, commercial and annual maintenance forms are simulations. Use sample data. No login, account data, submission, quotation, invoice or email is connected. The account page shows two demo jobs. A review can only be drafted for the completed job. Leaving the page clears its state. WhatsApp only prepares a draft. Indexing is disabled pending launch approval.
+Use sample data only. Hosted test submissions persist in the configured database. Login, quotes, scheduling, invoices and email remain disconnected. The account page shows two demo jobs. A review can only be drafted for the completed job. Leaving the page clears its state. WhatsApp only prepares a draft. Indexing is disabled pending launch approval.
 
 The existing domain, website, customer records and Zoho settings are separate. Confirm the service scope, photography, contact address, copy and project permissions before publishing.

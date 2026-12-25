@@ -3,6 +3,26 @@
 @import "./type.css";
 @import "./design.css";
 @import "./catalogue.css";
+.requestReference {
+  display: block;
+  margin-top: 6px;
+  font:
+    600 14px/1.6 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.requestFailure {
+  color: #922f21;
+  border-inline-start: 3px solid currentColor;
+  padding: 12px;
+  background: #fff2ed;
+  scroll-margin-block: 90px;
+}
+.pop:has(form[aria-busy="true"]) > .row:first-child button {
+  cursor: wait;
+  opacity: 0.5;
+}
 .serviceMega .groupTitle:hover,
 .serviceMega .serviceItem:hover {
   color: #785816;

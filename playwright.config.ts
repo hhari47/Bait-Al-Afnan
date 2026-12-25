@@ -12,9 +12,9 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "npm run start -- --port 3211",
+    command: "npm run start:local -- --port 3211",
     url: baseURL + "/en",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60000,
   },
 });

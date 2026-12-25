@@ -144,6 +144,10 @@ export function Interactions({ lang, path }: PageProps) {
       <dialog
         ref={modal}
         aria-label={title}
+        onCancel={(e) => {
+          if (modal.current?.querySelector('form[aria-busy="true"]'))
+            e.preventDefault();
+        }}
         onClose={() => setAction("")}
         onClick={(e) => {
           if (
@@ -160,7 +164,10 @@ export function Interactions({ lang, path }: PageProps) {
               type="button"
               className="circle"
               aria-label={l("Close", "إغلاق")}
-              onClick={() => modal.current?.close()}
+              onClick={() => {
+                if (!modal.current?.querySelector('form[aria-busy="true"]'))
+                  modal.current?.close();
+              }}
             >
               <Icon name="close" />
             </button>

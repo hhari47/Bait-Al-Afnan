@@ -9,6 +9,11 @@ test.beforeEach(async ({ page }) => {
     if (msg.type() === "error") errors.push(msg.text());
   });
   page.on("request", (r) => {
+    if (
+      r.method() === "POST" &&
+      r.url() === "http://127.0.0.1:3211/api/requests"
+    )
+      return;
     if (r.method() !== "GET" || !r.url().startsWith("http://127.0.0.1:3211/"))
       errors.push(r.method() + " " + r.url());
   });
@@ -160,6 +165,10 @@ test.describe("phone", { tag: "@touch" }, () => {
         await expect(page.locator(".review")).toContainText("Test leak only");
         await next.tap();
         await expect(page.locator(".success")).toBeVisible();
+        await expect(page.locator(".requestReference")).toHaveText(
+          /^[a-f0-9-]{36}$/,
+        );
+        await checkLayout(page);
         await page.locator("dialog[open] .pop .circle").first().tap();
         await page.locator(".hamb").tap();
         await page.locator(".drawer summary").first().tap();
@@ -268,8 +277,37 @@ test.describe("mobile catalogue and enquiries", () => {
         );
         await checkLayout(page);
         await page.screenshot({ path: testInfo.outputPath("summary.png") });
+        // Simulate a saved request whose first receipt never reaches the UI.
+        let firstReceipt = "";
+        let firstId = "";
+        await page.route(
+          "**/api/requests",
+          async (route) => {
+            const sent = route.request().postDataJSON();
+            expect(sent.task).toBe("leaks");
+            firstId = sent.submissionId;
+            const response = await route.fetch();
+            expect(response.status()).toBe(201);
+            const saved = await response.json();
+            firstReceipt = saved.receipt;
+            expect(saved.mode).toBe("local");
+            await route.fulfill({ status: 200, json: {} });
+          },
+          { times: 1 },
+        );
         await next.tap();
+        await expect(page.locator(".requestFailure")).toBeVisible();
+        await expect(page.locator("dialog .success")).toHaveCount(0);
+        await expect(page.locator(".review")).toContainText("Unit 11");
+        const retried = page.waitForRequest("**/api/requests");
+        await next.tap();
+        expect((await retried).postDataJSON().submissionId).toBe(firstId);
         await expect(page.locator("dialog .success")).toBeVisible();
+        await expect(page.locator(".requestReference")).toHaveText(
+          firstReceipt,
+        );
+        await checkLayout(page);
+        await page.screenshot({ path: testInfo.outputPath("receipt.png") });
       },
     );
     for (const kind of ["business", "amc"]) {

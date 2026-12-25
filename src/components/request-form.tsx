@@ -1,6 +1,13 @@
 "use client";
 import { Fragment, useState, useRef, useEffect } from "react";
-import { copy, type Lang } from "@/lib/content";
+import { copy, taskSlugs, type Lang } from "@/lib/content";
+import {
+  type Answers,
+  limits,
+  normalPhone,
+  validEmail,
+  uuidPattern,
+} from "@/lib/intake";
 import { Icon } from "./icons";
 import { trades } from "./ui";
 
@@ -19,7 +26,6 @@ type Field = [
   string[]?,
 ];
 type Step = [string, Field[]];
-type Answers = Record<string, string[]>;
 const autoComplete: Record<string, string> = {
   company: "organization",
   name: "name",
@@ -38,13 +44,24 @@ export function RequestForm({
   const [step, setStep] = useState(0),
     [error, setError] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [receipt, setReceipt] = useState<{ id: string; local: boolean } | null>(
+    null,
+  );
+  const attempt = useRef({ body: "", id: "" });
+  const busy = useRef(false);
+  const failed = useRef<HTMLParagraphElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const business = kind === "business",
     annual = kind === "amc";
-  const [answers, setAnswers] = useState<Answers>(() => ({
-    trade: trade >= 0 && trade < 4 ? [String(trade)] : [],
-    property: property >= 0 ? [String(property)] : [],
-  }));
+  const [answers, setAnswers] = useState<Answers>(() => {
+    const initial: Answers = {};
+    if (annual || business)
+      initial.property = property >= 0 ? [String(property)] : [];
+    else initial.trade = trade >= 0 && trade < 4 ? [String(trade)] : [];
+    return initial;
+  });
   const options = services.map(([name], i) =>
     i === trade && job >= 0 ? name + " — " + services[i][2 + job] : name,
   );
@@ -170,8 +187,80 @@ export function RequestForm({
   useEffect(() => {
     heading.current?.closest("dialog")?.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });
-  }, [step]);
+  }, [step, receipt]);
+  useEffect(() => {
+    if (failure) failed.current?.focus();
+  }, [failure]);
+  async function send() {
+    if (busy.current) return;
+    busy.current = true;
+    setSending(true);
+    setFailure("");
+    const task =
+      kind === "service" && answers.trade?.[0] === String(trade)
+        ? (taskSlugs[trade]?.[job] ?? null)
+        : null;
+    const data = { lang, kind, task, answers };
+    const body = JSON.stringify(data);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 16000);
+    try {
+      if (attempt.current.body !== body)
+        attempt.current = { body, id: crypto.randomUUID() };
+      const response = await fetch("/api/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...data, submissionId: attempt.current.id }),
+        signal: controller.signal,
+        redirect: "error",
+      });
+      if (response.status === 429) {
+        setFailure(
+          l(
+            "Too many attempts. Wait a minute and try again.",
+            "محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.",
+          ),
+        );
+        return;
+      }
+      if (response.status === 422) {
+        setFailure(
+          l(
+            "Check your service, location and contact details, then try again.",
+            "تحقق من الخدمة والموقع وبيانات التواصل ثم أعد المحاولة.",
+          ),
+        );
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (
+        typeof result?.receipt !== "string" ||
+        !uuidPattern.test(result.receipt) ||
+        !["local", "supabase"].includes(result.mode)
+      )
+        throw new Error();
+      setReceipt({ id: result.receipt, local: result.mode === "local" });
+    } catch {
+      setFailure(
+        l(
+          "We couldn’t confirm your request. Your details are still here. Retry to check the same request.",
+          "تعذّر تأكيد طلبك. ما زالت بياناتك هنا. أعد المحاولة للتحقق من الطلب نفسه.",
+        ),
+      );
+    } finally {
+      window.clearTimeout(timer);
+      busy.current = false;
+      setSending(false);
+    }
+  }
   function move(form: HTMLFormElement, forward: boolean) {
+    if (busy.current) return;
+    setFailure("");
+    if (review && forward) {
+      void send();
+      return;
+    }
     if (editing && !forward) {
       setStep(steps.length);
       setEditing(false);
@@ -189,16 +278,12 @@ export function RequestForm({
       values[id] = selections;
       const val = selections[0];
       if (!val && id !== "access") issues[id] = missing[id];
-      else if (type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val))
+      else if (type === "email" && !validEmail(val))
         issues[id] = l(
           "Enter a valid email address.",
           "أدخل بريداً إلكترونياً صحيحاً.",
         );
-      else if (
-        type === "tel" &&
-        (!/^\+?[0-9٠-٩() -]+$/.test(val) ||
-          !/^.{7,15}$/.test(val.replace(/[^0-9٠-٩]/g, "")))
-      )
+      else if (type === "tel" && !normalPhone(val))
         issues[id] = l(
           "Enter a phone number with 7 to 15 digits.",
           "أدخل رقم هاتف من ٧ إلى ١٥ رقماً.",
@@ -214,26 +299,31 @@ export function RequestForm({
     setStep(editing ? steps.length : step + (forward ? 1 : -1));
     setEditing(false);
   }
-  if (step > steps.length)
+  if (receipt)
     return (
       <>
         <div className="success circle">
           <Icon name="check" />
         </div>
         <h2 ref={heading} tabIndex={-1}>
-          {l("Preview complete", "اكتملت المعاينة")}
+          {l("Test request saved", "تم حفظ الطلب التجريبي")}
         </h2>
         <p className="notice">
-          {l(
-            "Simulated confirmation. No enquiry was sent and no appointment was booked.",
-            "تأكيد تجريبي. لم يُرسل أي طلب ولم يتم حجز موعد.",
-          )}
+          {l("Request reference", "رقم الطلب")}
+          <bdi dir="ltr" className="requestReference">
+            {receipt.id}
+          </bdi>
         </p>
         <p>
-          {l(
-            "The team will review your details before scheduling a visit.",
-            "يراجع الفريق طلبك قبل تحديد موعد الزيارة.",
-          )}
+          {receipt.local
+            ? l(
+                "Saved temporarily on this computer. No visit was booked.",
+                "حُفظ الطلب مؤقتًا على هذا الجهاز. لم يتم حجز زيارة.",
+              )
+            : l(
+                "Saved in the development database. No visit was booked.",
+                "حُفظ الطلب في قاعدة بيانات التطوير. لم يتم حجز زيارة.",
+              )}
         </p>
         <div className="wrap">
           <button className="btn" onClick={close}>
@@ -255,11 +345,12 @@ export function RequestForm({
       </h2>
       <p className="notice">
         {l(
-          "Preview only. Use sample details. Nothing will be sent or saved.",
-          "للمعاينة فقط. استخدم بيانات تجريبية. لن يتم إرسال أو حفظ أي معلومات.",
+          "Test form. Use sample details only. Submitting saves them for testing.",
+          "نموذج اختباري. استخدم بيانات تجريبية فقط. سيتم حفظها عند الإرسال للاختبار.",
         )}
       </p>
       <form
+        aria-busy={sending}
         key={step}
         noValidate
         onSubmit={(e) => {
@@ -295,8 +386,10 @@ export function RequestForm({
                     <h3>{title}</h3>
                     <button
                       type="button"
+                      disabled={sending}
                       aria-label={l("Edit ", "تعديل ") + title}
                       onClick={() => {
+                        setFailure("");
                         setEditing(true);
                         setStep(i);
                       }}
@@ -380,12 +473,12 @@ export function RequestForm({
                       ))}
                     </select>
                   ) : type === "textarea" ? (
-                    <textarea {...attr} dir="auto" maxLength={1500} />
+                    <textarea {...attr} dir="auto" maxLength={limits[id]} />
                   ) : (
                     <input
                       {...attr}
                       type={type}
-                      maxLength={150}
+                      maxLength={limits[id]}
                       dir={type === "tel" || type === "email" ? "ltr" : "auto"}
                     />
                   )}
@@ -405,26 +498,36 @@ export function RequestForm({
             </small>
           </p>
         )}
+        {failure && (
+          <p className="requestFailure" role="alert" tabIndex={-1} ref={failed}>
+            {failure}
+          </p>
+        )}
         <div className="row formfoot">
           <button
             type="button"
             className="link"
+            disabled={sending}
             onClick={(e) =>
               step || editing ? move(e.currentTarget.form!, false) : close()
             }
           >
             {step && !editing ? l("Back", "رجوع") : l("Cancel", "إلغاء")}
           </button>
-          <button className="btn" type="submit">
-            {editing
-              ? l("Save changes", "حفظ التعديلات")
-              : review
-                ? business || annual
-                  ? l("Submit enquiry", "إرسال الاستفسار")
-                  : l("Submit request", "إرسال الطلب")
-                : step === steps.length - 1
-                  ? l("Review", "مراجعة")
-                  : l("Continue", "متابعة")}
+          <button className="btn" type="submit" disabled={sending}>
+            {sending
+              ? l("Sending…", "جارٍ الإرسال…")
+              : failure
+                ? l("Retry", "إعادة المحاولة")
+                : editing
+                  ? l("Save changes", "حفظ التعديلات")
+                  : review
+                    ? business || annual
+                      ? l("Submit enquiry", "إرسال الاستفسار")
+                      : l("Submit request", "إرسال الطلب")
+                    : step === steps.length - 1
+                      ? l("Review", "مراجعة")
+                      : l("Continue", "متابعة")}
             <Icon />
           </button>
         </div>
