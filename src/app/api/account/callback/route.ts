@@ -1,5 +1,11 @@
 import { cookies } from "next/headers";
-import { auth, database, sessionName } from "@/lib/backend";
+import {
+  auth,
+  cookieOptions,
+  database,
+  recoveryName,
+  sessionName,
+} from "@/lib/backend";
 
 export async function GET(request: Request) {
   const jar = await cookies();
@@ -18,7 +24,7 @@ export async function GET(request: Request) {
   const db = database();
   if (
     !db ||
-    !/^(en|ar)\.[A-Za-z0-9_-]{64}$/.test(pending) ||
+    !/^(en|ar)\.(signup|recover|google)\.[A-Za-z0-9_-]{64}$/.test(pending) ||
     !code ||
     !/^[A-Za-z0-9_-]{10,256}$/.test(code)
   )
@@ -26,7 +32,7 @@ export async function GET(request: Request) {
   try {
     const result = await auth(db, "token?grant_type=pkce", {
       auth_code: code,
-      code_verifier: pending.slice(3),
+      code_verifier: pending.split(".")[2],
     });
     if (!result.ok) return back();
     const session = await result.json();
@@ -37,12 +43,16 @@ export async function GET(request: Request) {
     )
       return back();
     jar.delete("baf-login");
-    jar.set(sessionName, session.access_token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.BAF_SITE_ORIGIN?.startsWith("https:"),
-      path: "/",
-    });
+    if (pending.split(".")[1] === "recover") {
+      jar.delete(sessionName);
+      jar.set(recoveryName, session.access_token, {
+        ...cookieOptions(),
+        maxAge: 900,
+      });
+    } else {
+      jar.delete(recoveryName);
+      jar.set(sessionName, session.access_token, cookieOptions());
+    }
     return back(true);
   } catch {
     return back();

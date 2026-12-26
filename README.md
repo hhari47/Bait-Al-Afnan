@@ -30,9 +30,9 @@ For a hosted development project, apply the migrations and load the sample catal
 
 ## Phase 5 customer accounts
 
-Open `/en/customer` or `/ar/customer`. In the isolated preview, enter an example address and select **Open test link**. Make a request and return to My Account to see its receipt. Sign out and try a second address. The preview simulates delivery entirely on this computer and must stay on loopback.
+Open `/en/customer` or `/ar/customer`. In the isolated preview, select **Create account**, enter an example address and a test-only password of at least eight characters, then select **Open test link**. Make a request and return to My Account to see its receipt. Sign out and try a second address. The preview simulates delivery entirely on this computer and must stay on loopback.
 
-For hosted development, apply the customer migration and register the exact URL `<BAF_SITE_ORIGIN>/api/account/callback` in Supabase Authentication → URL Configuration → Redirect URLs. Set the server environment variables in [.env.example](.env.example), including the publishable key and the exact site origin without a trailing slash. Keep email sign-in and confirmations enabled. Open the latest one-time link in the same browser profile. See the [account setup and limitations](docs/foundation.md#phase-5-customer-accounts).
+For hosted development, apply the customer migration and register the exact URL `<BAF_SITE_ORIGIN>/api/account/callback` in Supabase Authentication → URL Configuration → Redirect URLs. Set the server environment variables in [.env.example](.env.example), including the publishable key and the exact site origin without a trailing slash. Keep email sign-in and confirmations enabled. Open confirmation and password reset links in the same browser profile that requested them. Customers who previously used a one-time sign-in link can set a password via **Forgot password?**. Keep `BAF_GOOGLE_LOGIN=false` until the client’s Google provider is configured and tested. See the [account setup and limitations](docs/foundation.md#phase-5-customer-accounts).
 
 ## Local development
 

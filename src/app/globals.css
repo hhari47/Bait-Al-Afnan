@@ -60,6 +60,83 @@
   opacity: 0.65;
   cursor: wait;
 }
+.authLink {
+  color: var(--n);
+  font-size: 14px;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--g);
+  transition: color 0.2s;
+}
+.authLink:hover {
+  color: var(--b);
+}
+.authLink.forgot {
+  justify-self: end;
+  margin-block: -14px -10px;
+}
+.authSwitch {
+  text-align: center;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.authSent {
+  display: grid;
+  gap: 18px;
+}
+.passField {
+  position: relative;
+  direction: ltr;
+}
+.passField input {
+  padding-right: 52px;
+}
+.passField button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  color: var(--b);
+}
+.passField button:hover {
+  color: var(--n);
+}
+.signInCard .passwordHint {
+  font-size: 13px;
+  margin-top: -12px;
+}
+.signInCard p.requestFailure {
+  color: #922f21;
+}
+.authDivider {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--b);
+}
+.authDivider:before,
+.authDivider:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.googleSignIn {
+  min-height: 52px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  font-weight: 500;
+  font-size: 15px;
+  transition: background 0.2s;
+}
+.googleSignIn:hover {
+  background: #f3f6fc;
+}
 @media (max-width: 760px) {
   .customerLogin {
     grid-template-columns: minmax(0, 1fr);

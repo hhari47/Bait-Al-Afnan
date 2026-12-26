@@ -1,11 +1,13 @@
 // Run the production build with a temporary database, even on a machine
 // configured for Supabase. No data or credentials leave the loopback interface.
 import { PGlite } from "@electric-sql/pglite";
-import { randomUUID, createHash } from "node:crypto";
+import { randomUUID, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import next from "next";
+import { promisify } from "node:util";
+const derive = promisify(scrypt);
 
 const host = "127.0.0.1";
 const portArg = process.argv.indexOf("--port");
@@ -24,6 +26,11 @@ await db.exec(
 );
 
 // Only the temporary, loopback-only preview has simulated email delivery.
+const passwords = new Map();
+async function setPassword(email, password) {
+  const salt = randomUUID();
+  passwords.set(email, { salt, hash: await derive(password, salt, 32) });
+}
 const people = new Map(),
   sessions = new Map(),
   codes = new Map();
@@ -31,7 +38,33 @@ async function localAuth(req, res, data) {
   const session = req.headers.authorization?.replace(/^Bearer /, "");
   const send = (payload) => res.end(JSON.stringify(payload));
   const reject = () => res.writeHead(401).end("{}");
-  if (req.url.startsWith("/auth/v1/otp?redirect_to=")) {
+  const startSession = (user) => {
+    const access_token = randomUUID();
+    sessions.set(access_token, user);
+    return send({ access_token, user });
+  };
+  if (req.url === "/auth/v1/token?grant_type=password") {
+    const record = passwords.get(data.email);
+    if (
+      !people.has(data.email) ||
+      !record ||
+      !timingSafeEqual(
+        record.hash,
+        await derive(data.password, record.salt, 32),
+      )
+    )
+      return reject();
+    return startSession(people.get(data.email));
+  }
+  if (req.url === "/auth/v1/user" && req.method === "PUT") {
+    const user = sessions.get(session);
+    if (!user) return reject();
+    await setPassword(user.email, data.password);
+    return send(user);
+  }
+  if (/^\/auth\/v1\/(signup|recover)\?redirect_to=/.test(req.url)) {
+    const signup = req.url.startsWith("/auth/v1/signup");
+    if (signup === people.has(data.email)) return send({});
     if (
       new URL(req.url, "http://127.0.0.1").searchParams.get("redirect_to") !==
         process.env.BAF_SITE_ORIGIN + "/api/account/callback" ||
@@ -39,6 +72,9 @@ async function localAuth(req, res, data) {
     )
       return reject();
     const demoCode = randomUUID();
+    if (signup) await setPassword(data.email, data.password);
+    for (const [code, record] of codes)
+      if (record.email === data.email) codes.delete(code);
     codes.set(demoCode, {
       email: data.email,
       hash: data.code_challenge,
@@ -66,10 +102,7 @@ async function localAuth(req, res, data) {
         email_confirmed_at: new Date().toISOString(),
       });
     }
-    const access_token = randomUUID();
-    const user = people.get(email);
-    sessions.set(access_token, user);
-    return send({ access_token, user });
+    return startSession(people.get(email));
   }
   if (req.url === "/auth/v1/logout?scope=local") {
     sessions.delete(session);

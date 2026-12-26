@@ -34,15 +34,17 @@ test("guest, two private accounts, sign out and single-use codes", async ({
   expect(
     (
       await request.post(account, {
-        data: { action: "send", email: "test@example.com" },
+        data: { action: "signup", email: "test@example.com" },
         headers: { origin: "https://example.com" },
       })
     ).status(),
   ).toBe(403);
   for (const name of ["one", "two"]) {
     const email = name + "@example.com";
-    const code = (await (await send({ action: "send", email })).json())
-      .demoCode;
+    const password = randomUUID();
+    const code = (
+      await (await send({ action: "signup", email, password })).json()
+    ).demoCode;
     expect(code).toMatch(/^[a-f0-9-]{36}$/);
     const follow = (value: string) =>
       request.get(account + "/callback?code=" + value, { maxRedirects: 0 });
@@ -70,6 +72,14 @@ test("guest, two private accounts, sign out and single-use codes", async ({
     expect((await send({ action: "logout" })).status()).toBe(200);
     expect((await follow(code)).headers().location).toContain("login=expired");
     expect((await history()).requests).toBeUndefined();
+    expect(
+      (await send({ action: "login", email, password: randomUUID() })).status(),
+    ).toBe(401);
+    expect((await send({ action: "login", email, password })).status()).toBe(
+      200,
+    );
+    expect((await history()).requests[0].id).toBe(receipt);
+    await send({ action: "logout" });
   }
 });
 
@@ -84,7 +94,22 @@ for (const lang of ["en", "ar"]) {
       ).toBe(true);
     await page.goto("/" + lang + "/customer");
     const form = page.locator(".signInCard");
-    await form.locator("input").fill("mobile-" + lang + "@example.com");
+    const email = "mobile-" + lang + "@example.com";
+    const password = randomUUID();
+    await expect(
+      form.locator("[autocomplete=current-password]"),
+    ).toHaveAttribute("type", "password");
+    await form.locator(".passField button").click();
+    await expect(
+      form.locator("[autocomplete=current-password]"),
+    ).toHaveAttribute("type", "text");
+    await form.locator(".authSwitch button").click();
+    await form.locator("input[type=email]").fill(email);
+    await form.locator("#password").fill(password);
+    await form.locator("#confirm").fill(randomUUID());
+    await form.locator("button[type=submit]").click();
+    await expect(form.getByRole("alert")).toBeVisible();
+    await form.locator("#confirm").fill(password);
     await fit();
     await form.locator("button[type=submit]").click();
     await expect(form.getByTestId("demo-link")).toBeVisible();
@@ -104,6 +129,24 @@ for (const lang of ["en", "ar"]) {
     await page.locator(".identity button").click();
     await expect(form.locator("input[type=email]")).toBeVisible();
     await expect(page.locator(".visit")).toHaveCount(0);
+    await form.locator(".forgot").click();
+    await form.locator("input[type=email]").fill(email);
+    await form.locator("button[type=submit]").click();
+    await form.getByTestId("demo-link").click();
+    const next = randomUUID();
+    await form.locator("#password").fill(next);
+    await form.locator("#confirm").fill(next);
+    await fit();
+    await form.locator("button[type=submit]").click();
+    await form.locator("input[type=email]").fill(email);
+    await form.locator("#password").fill(password);
+    await form.locator("button[type=submit]").click();
+    await expect(form.getByRole("alert")).toBeVisible();
+    await form.locator("#password").fill(next);
+    await form.locator("button[type=submit]").click();
+    await expect(page.locator(".visit .requestReference")).toHaveText(
+      (await saved.json()).receipt,
+    );
   });
 }
 test("an invalid session cannot submit as a guest", async ({ request }) => {
@@ -112,4 +155,21 @@ test("an invalid session cannot submit as a guest", async ({ request }) => {
     headers: { cookie: "baf-session=invalid" },
   });
   expect(res.status()).toBe(401);
+});
+test("password reset requires proof and email-only sign-in is disabled", async ({
+  request,
+}) => {
+  const send = (data: object) =>
+    request.post("/api/account", { data, headers: { origin } });
+  const email = "example@example.com";
+  expect((await send({ action: "login", email })).status()).toBe(422);
+  expect((await send({ action: "send", email })).status()).toBe(422);
+  expect(
+    (await send({ action: "signup", email, password: "short" })).status(),
+  ).toBe(422);
+  expect(
+    (await send({ action: "reset", password: randomUUID() })).status(),
+  ).toBe(401);
+  expect((await send({ action: "google" })).status()).toBe(404);
+  expect((await send({ action: "recover", email })).status()).toBe(200);
 });

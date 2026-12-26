@@ -22,6 +22,16 @@ export function database() {
 
 type Backend = NonNullable<ReturnType<typeof database>>;
 export const sessionName = "baf-session";
+export const recoveryName = "baf-recovery";
+export const cookieOptions = () => ({
+  httpOnly: true,
+  sameSite: "lax" as const,
+  path: "/",
+  secure: process.env.BAF_SITE_ORIGIN?.startsWith("https:"),
+});
+export function googleEnabled(db: Backend) {
+  return db.mode === "supabase" && process.env.BAF_GOOGLE_LOGIN === "true";
+}
 export function authKey(db: Backend) {
   if (db.mode === "local") return db.key;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -30,7 +40,8 @@ export function authKey(db: Backend) {
 export async function auth(
   db: Backend,
   path:
-    | `otp?redirect_to=${string}`
+    | `${"signup" | "recover"}?redirect_to=${string}`
+    | "token?grant_type=password"
     | "token?grant_type=pkce"
     | "user"
     | "logout?scope=local",
@@ -40,7 +51,7 @@ export async function auth(
   const key = authKey(db);
   if (!key) throw new Error("Login unavailable");
   return fetch(db.url + "/auth/v1/" + path, {
-    method: path === "user" ? "GET" : "POST",
+    method: path === "user" ? (data ? "PUT" : "GET") : "POST",
     cache: "no-store",
     redirect: "error",
     signal: AbortSignal.timeout(8000),
