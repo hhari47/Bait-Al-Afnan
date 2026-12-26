@@ -53,7 +53,7 @@ export function Navigation({ lang, path }: PageProps) {
         <circle cx="12" cy="7.5" r="4.25" />
         <path d="M4 21v-1.5a8 6 0 0 1 16 0V21" />
       </svg>
-      <span>{account}</span>
+      <span>{l("My Account", "حسابي")}</span>
     </a>
   );
   const navLinks = links.map(([label, to]) => (
@@ -108,12 +108,7 @@ export function Navigation({ lang, path }: PageProps) {
   }, []);
   return (
     <>
-      <div id="top" className="bar">
-        {l(
-          "PROPERTY MAINTENANCE & TECHNICAL SERVICES · UAE",
-          "صيانة العقارات والخدمات الفنية · الإمارات العربية المتحدة",
-        )}
-      </div>
+      <div id="top" aria-hidden="true" />
       <header ref={header} className={stuck ? "stuck" : ""}>
         <div className="nav shell">
           <Logo lang={lang} />

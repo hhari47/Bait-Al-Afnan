@@ -1,31 +1,11 @@
 import { copy, type Lang } from "@/lib/content";
 import { servicePath } from "@/lib/routes";
-import {
-  Eye,
-  Photo,
-  Jump,
-  Action,
-  Lines,
-  Title,
-  Industries,
-  trades,
-} from "./ui";
+import { Eye, Photo, Jump, Action, Lines, Industries } from "./ui";
 import { Icon } from "./icons";
 
 export function Home({ lang }: { lang: Lang }) {
-  const {
-    l,
-    services,
-    request,
-    proposal,
-    amc,
-    ind,
-    contact,
-    steps,
-    strengths,
-    summaries,
-    faq,
-  } = copy(lang);
+  const { l, services, request, amc, steps, strengths, summaries, faq } =
+    copy(lang);
   const base = "/" + lang + "/";
   return (
     <>
@@ -46,10 +26,7 @@ export function Home({ lang }: { lang: Lang }) {
       <section className="hero shell">
         <div>
           <Eye>
-            {l(
-              "Bait Al Afnan  ·  United Arab Emirates",
-              "بيت الأفنان · الإمارات العربية المتحدة",
-            )}
+            {l("Property maintenance in the UAE", "صيانة العقارات في الإمارات")}
           </Eye>
           <h1>
             <Lines
@@ -62,14 +39,14 @@ export function Home({ lang }: { lang: Lang }) {
           </h1>
           <p>
             {l(
-              "Professional AC, electrical, plumbing and property maintenance solutions for residential and commercial properties across the UAE.",
-              "حلول احترافية للتكييف والكهرباء والسباكة وصيانة العقارات السكنية والتجارية في دولة الإمارات.",
+              "AC, electrical, plumbing and general maintenance for homes and businesses across the UAE.",
+              "صيانة التكييف والكهرباء والسباكة والعقارات للمنازل والشركات في الإمارات.",
             )}
           </p>
           <div className="wrap">
             <Action label={request} action="service" />
             <Jump
-              label={l("Explore our services", "استكشف خدماتنا")}
+              label={l("Explore services", "استكشف خدماتنا")}
               to={base + "services"}
               style="btn ghost"
             />
@@ -100,31 +77,25 @@ export function Home({ lang }: { lang: Lang }) {
           <h2 id="careTitle">
             {l("How can we help you today?", "كيف يمكننا مساعدتك اليوم؟")}
           </h2>
+          <Jump
+            label={l("View all services", "عرض جميع الخدمات")}
+            to={base + "services"}
+            arrow="up"
+          />
         </div>
         <div className="careGrid">
           {services.map(([name], i) => (
             <a className="careCard" key={name} href={base + servicePath(i)}>
               <Photo index={i} />
               <div className="careBody">
-                <span className="tradeIcon">
-                  <Icon name={trades[i]} />
-                </span>
-                <span className="careName">{name}</span>
-                <span className="careDesc">{summaries[i]}</span>
-                <span className="tag">
-                  {l("Explore service", "استكشف الخدمة")}
-                  <Icon />
-                </span>
+                <h3 className="careName">
+                  {name}
+                  <Icon name="up" />
+                </h3>
+                <p className="careDesc">{summaries[i]}</p>
               </div>
             </a>
           ))}
-        </div>
-        <div className="allServices">
-          <Jump
-            label={l("View all services", "عرض جميع الخدمات")}
-            to={base + "services"}
-            style="btn dark"
-          />
         </div>
       </section>
       <section className="iv split shell pad" id="company">
@@ -132,11 +103,8 @@ export function Home({ lang }: { lang: Lang }) {
           <Photo index={4} />
         </div>
         <div>
-          <Eye>{l("About Bait Al Afnan", "عن بيت الأفنان")}</Eye>
           <h2>
-            <Lines
-              text={l("Care beyond<br>the repair.", "عناية تتجاوز<br>الإصلاح.")}
-            />
+            <Lines text={l("About Bait Al Afnan", "عن بيت الأفنان")} />
           </h2>
           <p>
             {l(
@@ -158,26 +126,25 @@ export function Home({ lang }: { lang: Lang }) {
         </div>
       </section>
       <section className="shell pad" id="propertyTypes">
-        <Title
-          label={ind}
-          title={l(
-            "One Partner.<br>Different Property Needs.",
-            "شريك واحد.<br>واحتياجات عقارية متنوعة.",
-          )}
-        />
-        <Industries lang={lang} />
-        <div className="allServices">
+        <div className="sectionTitle row propertyHeading">
+          <h2>
+            {l(
+              "One partner, different property needs",
+              "شريك واحد لاحتياجات عقارية متنوعة",
+            )}
+          </h2>
           <Jump
             label={l("View all industries", "عرض جميع القطاعات")}
             to={base + "industries"}
+            arrow="up"
           />
         </div>
+        <Industries lang={lang} />
       </section>
       <section className="iv shell pad">
-        <Title
-          label={l("Why choose us", "لماذا نحن")}
-          title={l("What matters on every visit.", "ما يهمّنا في كل زيارة.")}
-        />
+        <div className="sectionTitle">
+          <h2>{l("What matters on every visit", "ما يهمّنا في كل زيارة")}</h2>
+        </div>
         <div className="strengths">
           {strengths.map(([n, p], i) => (
             <div key={n}>
@@ -189,10 +156,9 @@ export function Home({ lang }: { lang: Lang }) {
         </div>
       </section>
       <section className="shell pad" id="process">
-        <Title
-          label={l("Our process", "طريقة العمل")}
-          title={l("From request to follow-up.", "من الطلب إلى المتابعة.")}
-        />
+        <div className="sectionTitle">
+          <h2>{l("From request to follow-up", "من الطلب إلى المتابعة")}</h2>
+        </div>
         <div className="steps">
           {steps.map(([n, p], i) => (
             <div key={n} className="step">
@@ -204,15 +170,7 @@ export function Home({ lang }: { lang: Lang }) {
         </div>
       </section>
       <section className="ink shell pad amc" id="amc">
-        <Eye>{amc}</Eye>
-        <h2>
-          <Lines
-            text={l(
-              "Long-Term Care.<br>Planned with Precision.",
-              "رعاية طويلة الأمد.<br>بتخطيط دقيق.",
-            )}
-          />
-        </h2>
+        <h2>{amc}</h2>
         <p>
           {l(
             "Plan inspections and preventive maintenance around your property. Discuss which systems to cover, how often to visit and how to coordinate access.",
@@ -233,8 +191,7 @@ export function Home({ lang }: { lang: Lang }) {
       </section>
       <section className="split faq pad shell" id="questions">
         <div>
-          <Eye>{l("FAQ", "الأسئلة الشائعة")}</Eye>
-          <h2>{l("Common questions.", "أسئلة متكررة.")}</h2>
+          <h2>{l("Common questions", "أسئلة متكررة.")}</h2>
           <Jump label={l("All questions", "جميع الأسئلة")} to={base + "faq"} />
         </div>
         <div>
@@ -244,14 +201,6 @@ export function Home({ lang }: { lang: Lang }) {
               <p>{a}</p>
             </details>
           ))}
-        </div>
-      </section>
-      <section className="iv shell pad final">
-        <h2>{l("Let’s Take Care of Your Property.", "لنهتمّ بعقارك معاً.")}</h2>
-        <div className="wrap">
-          <Action label={request} action="service" />
-          <Action label={proposal} action="business" style="btn dark" />
-          <Jump label={contact} to={base + "contact"} arrow="up" />
         </div>
       </section>
     </>

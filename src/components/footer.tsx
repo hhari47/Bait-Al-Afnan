@@ -1,6 +1,7 @@
 import { copy, contactEmail, type Lang } from "@/lib/content";
 import { servicePath } from "@/lib/routes";
-import { Eye, Logo, WhatsApp, Action, Jump } from "./ui";
+import { FooterGroup } from "./footer-group";
+import { Logo, WhatsApp, Action, Jump } from "./ui";
 import { Icon, Skyline } from "./icons";
 export function Footer({ lang }: { lang: Lang }) {
   const {
@@ -20,7 +21,6 @@ export function Footer({ lang }: { lang: Lang }) {
     <footer className="foot ink shell">
       <div className="footerHead">
         <div>
-          <Eye>{l("Get in touch", "تواصل معنا")}</Eye>
           <a className="mailDisplay" href={"mailto:" + contactEmail}>
             <bdi>{contactEmail}</bdi>
             <Icon name="up" />
@@ -46,24 +46,22 @@ export function Footer({ lang }: { lang: Lang }) {
           </p>
           <Skyline />
         </div>
-        <nav aria-label={l("Company", "الشركة")}>
-          <h3>{l("Company", "الشركة")}</h3>
+        <FooterGroup title={l("Company", "الشركة")}>
           <a href={base + "about"}>{about}</a>
           <a href={base + "industries"}>{ind}</a>
           <a href={base + "projects"}>{projects}</a>
           <a href={base + "contact"}>{contact}</a>
-        </nav>
-        <nav aria-label={svc}>
-          <h3>{svc}</h3>
+        </FooterGroup>
+        <FooterGroup title={svc}>
           {services.map(([n], i) => (
             <a key={n} href={base + servicePath(i)}>
               {n}
             </a>
           ))}
           <a href={base + servicePath(4)}>{amc}</a>
-        </nav>
-        <nav aria-label={l("Help", "المساعدة")}>
-          <h3>{l("How can we help?", "كيف نساعدك؟")}</h3>
+        </FooterGroup>
+        <FooterGroup title={l("Customer support", "دعم العملاء")}>
+          <a href={base + "customer"}>{l("My account", "حسابي")}</a>
           <Action label={request} action="service" style="" arrow="" />
           <Action label={proposal} action="business" style="" arrow="" />
           <Action
@@ -75,7 +73,7 @@ export function Footer({ lang }: { lang: Lang }) {
           <a href={base + "faq"}>
             {l("Frequently asked questions", "الأسئلة الشائعة")}
           </a>
-        </nav>
+        </FooterGroup>
       </div>
       <div className="footbase">
         <span lang="en" dir="ltr">
