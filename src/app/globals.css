@@ -3,6 +3,82 @@
 @import "./type.css";
 @import "./design.css";
 @import "./catalogue.css";
+.customerLogin,
+.customerPanel {
+  overflow-wrap: anywhere;
+}
+.customerPanel .identity {
+  margin: 20px 0;
+  border-block: 1px solid var(--line);
+  padding: 10px 0;
+  gap: 8px;
+}
+.customerPanel .visit {
+  grid-template-columns: min(20%, 142px) minmax(0, 1fr);
+}
+.signInCard {
+  background: var(--porcelain);
+  padding: clamp(20px, 3.4vw, 50px);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--g);
+}
+.signInCard form,
+.signInCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.signInCard .notice {
+  margin: 0;
+}
+.signInCard p {
+  color: var(--b);
+  font-size: 15px;
+}
+.signInCard label {
+  font-weight: 600;
+}
+.signInCard input {
+  width: 100%;
+  display: block;
+  margin-top: 8px;
+  font-size: 16px;
+  padding: 13px;
+  border: 1px solid #978c79;
+  background: var(--light);
+  border-radius: 0;
+}
+.signInCard input:focus {
+  outline: 2px solid var(--b);
+  outline-offset: 2px;
+}
+.signInCard .link {
+  justify-self: start;
+  text-align: start;
+}
+.signInCard button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+@media (max-width: 760px) {
+  .customerLogin {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .customerLogin .feedbackIntro {
+    padding-top: 0;
+  }
+  .customerLogin .feedbackIntro p {
+    margin-block: 12px 0;
+    font-size: 16px;
+  }
+  .customerPanel .visit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .customerPanel .visit .photo {
+    display: none;
+  }
+}
 .requestReference {
   display: block;
   margin-top: 6px;

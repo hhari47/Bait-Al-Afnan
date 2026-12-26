@@ -4,7 +4,7 @@ import { Footer } from "@/components/footer";
 import { Home } from "@/components/home";
 import { Services } from "@/components/services";
 import { CompanyPage } from "@/components/company";
-import { Account } from "@/components/account";
+import { Account } from "@/components/customer";
 import { Interactions } from "@/components/interactions";
 import { pages } from "@/lib/routes";
 import {

@@ -3,7 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { copy, type Lang } from "@/lib/content";
 import { Photo, Eye, Action } from "./ui";
 import { Icon } from "./icons";
-export function Account({ lang }: { lang: Lang }) {
+
+export function ReviewPreview({
+  lang,
+  close,
+}: {
+  lang: Lang;
+  close: () => void;
+}) {
   const { services, l } = copy(lang);
   const [show, setShow] = useState(false),
     [stage, setStage] = useState<"edit" | "preview" | "done">("edit");
@@ -62,6 +69,9 @@ export function Account({ lang }: { lang: Lang }) {
             "معاينة بطلبات تجريبية غير مرتبطة ببيانات عملاء حقيقية.",
           )}
         </p>
+        <button className="link" onClick={close}>
+          {l("Back to sign in", "العودة لتسجيل الدخول")}
+        </button>
         <div className="visits">
           <article className="visit">
             <Photo index={2} />

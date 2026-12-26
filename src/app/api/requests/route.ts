@@ -1,3 +1,4 @@
+import { database, customer } from "@/lib/backend";
 import { parseRequest, uuidPattern } from "@/lib/intake";
 
 const maxBytes = 24 * 1024;
@@ -33,26 +34,6 @@ function limited(email?: string) {
   const n = (perContact.get(key) ?? 0) + 1;
   perContact.set(key, n);
   return n > 20 ? remaining : 0;
-}
-
-function database() {
-  const port = process.env.BAF_LOCAL_RPC_PORT;
-  if (port && /^\d{1,5}$/.test(port) && process.env.BAF_LOCAL_RPC_TOKEN) {
-    return {
-      url: "http://127.0.0.1:" + port,
-      key: process.env.BAF_LOCAL_RPC_TOKEN,
-      mode: "local",
-    };
-  }
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
-  if (
-    !url ||
-    !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) ||
-    !key?.startsWith("sb_secret_")
-  )
-    return null;
-  return { url, key, mode: "supabase" };
 }
 
 export async function POST(request: Request) {
@@ -107,13 +88,17 @@ export async function POST(request: Request) {
   const db = database();
   if (!db) return failure(503, "unavailable");
   try {
+    const owner = await customer(db);
+    if (owner === false) return failure(401, "expired");
     const result = await fetch(db.url + "/rest/v1/rpc/submit_service_request", {
       method: "POST",
       redirect: "error",
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
       headers: { "Content-Type": "application/json", apikey: db.key },
-      body: JSON.stringify(params),
+      body: JSON.stringify(
+        owner ? { ...params, p_customer_id: owner.id } : params,
+      ),
     });
     const payload = await result.json();
     if (!result.ok) {

@@ -214,6 +214,15 @@ export function RequestForm({
         signal: controller.signal,
         redirect: "error",
       });
+      if (response.status === 401) {
+        setFailure(
+          l(
+            "Your session expired. Sign in to My Account in another tab, then retry here. Your answers are still here.",
+            "انتهت الجلسة. سجّل الدخول إلى حسابك في علامة تبويب أخرى ثم أعد المحاولة هنا. إجاباتك ما زالت محفوظة.",
+          ),
+        );
+        return;
+      }
       if (response.status === 429) {
         setFailure(
           l(

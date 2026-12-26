@@ -29,15 +29,15 @@ The database keeps the tables in a separate schema called `intake`. Keep that sc
 
 ## Hosted development database
 
-The Free project `bait-al-afnan-dev` is in the Bait Al Afnan organisation in South Asia (Mumbai). The SQL Editor applied both migrations from commit `bd343eb` and the development catalogue in a single transaction. The database contains five service categories and seven emirates. Use sample details only.
+The Free project `bait-al-afnan-dev` is in the Bait Al Afnan organisation in South Asia (Mumbai). The SQL Editor applied the first two migrations from commit `bd343eb` and the development catalogue in a single transaction. The database contains five service categories and seven emirates. Use sample details only.
 
 Hosted checks verified row-level security on all four tables and the function permissions. The server role submitted one example of each form, including an Arabic annual request. A retry returned the same receipt. Guest and signed-in roles could not read private data. The tests rolled back and both request tables had zero rows afterwards.
 
-The local Supabase CLI is still unlinked. Before its first remote migration, verify the target and compare the database with the migration files. The SQL Editor did not register versions in CLI history. If missing, mark `20261223000100` and `20261224000100` as applied with the CLI migration repair command on this verified development project only. Check the migration list and dry run before any push. Fresh projects need the actual migrations.
+The local Supabase CLI is still unlinked. Before its first remote migration, verify the target and compare the database with the migration files. The SQL Editor did not register versions in CLI history. If missing, mark `20261223000100`, `20261224000100` and the subsequently verified `20261225000100` as applied with the CLI migration repair command on this verified development project only. Check the migration list and dry run before any push. Fresh projects need the actual migrations.
 
 ## Phase 4 request API
 
-Test the hosted API with sample details before connecting the form. Keep [secret keys](https://supabase.com/docs/guides/getting-started/api-keys) in the backend environment only.
+The development server submitted one fictional plumbing enquiry through the hosted API. An identical retry returned the same receipt. Keep [secret keys](https://supabase.com/docs/guides/getting-started/api-keys) in the backend environment only.
 
 The browser sends the selected options to [the request endpoint](../src/app/api/requests/route.ts). The [validator](../src/lib/intake.ts) converts them to service, task, property and emirate codes and normalises Arabic phone digits. The server accepts `service`, `business` and `amc` requests. An annual enquiry lists its actual trades. The business plan is one of `one-time`, `annual` and `both`.
 
@@ -49,13 +49,21 @@ Generate a UUID for `p_submission_id` once per submission. Reuse it when retryin
 | --- | --- |
 | Profiles and organisation memberships | Link verified identities to customers and authorised staff. Scope commercial users to their own organisations. |
 | Properties | Connect each site to a customer or organisation and a service area. |
-| Request ownership and status history | Link the existing request to a verified customer when appropriate. Only staff can change operational status. Guest submissions must never grant read access by email alone. |
+| Request status history | Signed-in submissions are linked at creation. Only staff can change operational status. Guest submissions must never grant read access by email alone. |
 | Quotations, approvals and visits | Preserve revisions. Confirm a visit after approval and staff scheduling. Store timestamps with a time zone and display them in Asia/Dubai. |
 | Work orders, assignments and reviews | Staff manage assignments in the admin dashboard. Check job ownership and completion on the server before allowing a review. Require consent and moderation before publication. |
 | Annual contracts, invoices and documents | Restrict access to the relevant customer and authorised staff. Use private storage. |
 | Notification delivery | Build a new acknowledgement for each accepted request. Record delivery attempts to avoid duplicate mail. |
 
 Implement these tables and their role policies in later migrations. Test isolation between two unrelated customers and two commercial organisations before connecting real records.
+
+## Phase 5 customer accounts
+
+1. The **frontend** is the page on the phone. When the customer enters an email, it asks our **backend**, the Next.js server, for a one-time link. The server uses the publishable key for Supabase Auth. The secret key stays on the server for private database operations.
+2. **Authentication** establishes who signed in. Supabase sends an email link. The browser that started sign-in holds a temporary verifier. The [callback](../src/app/api/account/callback/route.ts) exchanges the link's code and the verifier for a session using [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow). Open the latest link in that same browser. A session is proof of a successful login. The server stores its short-lived token in an HttpOnly cookie and checks it with Supabase before using the account. Sign in again when it expires.
+3. **Authorization** decides which requests the customer may see. The [migration](../supabase/migrations/20261225000100_customer_requests.sql) adds a customer ID. The server gets that ID from the verified session. The form can supply a different contact email without changing the owner. Guest requests stay separate. The panel lists the latest 50 signed-in requests. Only the server role can call the history function.
+4. The development SQL Editor applied this migration in a transaction. The permission checks passed and the original guest test row remained. The allowlisted callback is `http://127.0.0.1:3214/api/account/callback`. The default template sends a sign-in link. [Supabase's built-in email service](https://supabase.com/docs/guides/auth/auth-smtp) is restricted to project team addresses. Use an approved sender and test delivery before accepting customers.
+5. Before launch, register only the actual HTTPS callback in the separate production project. Configure email delivery, shared rate limits, bot protection, and log redaction for authentication URLs. Test two inboxes, expired links, wrong-browser attempts and sign-out. Do not deploy the simulated local server.
 
 ## Handover and release
 

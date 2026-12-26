@@ -28,6 +28,12 @@ Open [the services list](http://127.0.0.1:3000/en/services) and use sample detai
 
 For a hosted development project, apply the migrations and load the sample catalogue once. Configure `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the server environment. Use a dedicated backend secret key. Keep it out of Git, browser code, shared folders and logs. See [.env.example](.env.example) for variable names. Set `BAF_SITE_ORIGIN` to the exact browser origin behind a proxy. Start the build with `npm start`. A missing connection returns an error and keeps the answers in the form.
 
+## Phase 5 customer accounts
+
+Open `/en/customer` or `/ar/customer`. In the isolated preview, enter an example address and select **Open test link**. Make a request and return to My Account to see its receipt. Sign out and try a second address. The preview simulates delivery entirely on this computer and must stay on loopback.
+
+For hosted development, apply the customer migration and register the exact URL `<BAF_SITE_ORIGIN>/api/account/callback` in Supabase Authentication → URL Configuration → Redirect URLs. Set the server environment variables in [.env.example](.env.example), including the publishable key and the exact site origin without a trailing slash. Keep email sign-in and confirmations enabled. Open the latest one-time link in the same browser profile. See the [account setup and limitations](docs/foundation.md#phase-5-customer-accounts).
+
 ## Local development
 
 Use Node 24 and npm. From this repository root run
@@ -63,6 +69,6 @@ The tests start a local production server on port 3211. They check every English
 
 ## Preview boundaries
 
-Use sample data only. Hosted test submissions persist in the configured database. Login, quotes, scheduling, invoices and email remain disconnected. The account page shows two demo jobs. A review can only be drafted for the completed job. Leaving the page clears its state. WhatsApp only prepares a draft. Indexing is disabled pending launch approval.
+Use sample data only. Hosted test submissions persist in the configured database. Quotes, scheduling, invoices and service confirmation emails remain disconnected. Two sample jobs are available under Preview sample visits in isolated mode only. A review can only be drafted for the completed job. Leaving the page clears its state. WhatsApp only prepares a draft. Indexing is disabled pending launch approval.
 
 The existing domain, website, customer records and Zoho settings are separate. Confirm the service scope, photography, contact address, copy and project permissions before publishing.

@@ -10,6 +10,8 @@ try {
     create role anon;
     create role authenticated;
     create role service_role bypassrls;
+    create schema auth;
+    create table auth.users (id uuid primary key);
     alter default privileges in schema public
       grant execute on functions to anon, authenticated, service_role;
   `);

@@ -199,6 +199,47 @@ export async function checkIntake(db) {
   for (const property_type of sectorKeys)
     await submit({ ...business, property_type });
   await db.exec("reset role");
+  const a = randomUUID(),
+    b = randomUUID();
+  await db.query("insert into auth.users values ($1), ($2)", [a, b]);
+  const history = (id) =>
+    rows("select * from public.customer_requests($1)", [id]);
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("set role " + role);
+    await assert.rejects(history(a), { code: "42501" });
+    await db.exec("reset role");
+  }
+  await db.exec("set role service_role");
+  const owned = (id, who) =>
+    rows(
+      submitSql.replace(") as receipt", ", p_customer_id => $16) as receipt"),
+      [id, ...fields.map((k) => sample[k]), who],
+    );
+  const retry = randomUUID();
+  const [first] = await owned(retry, a);
+  assert.deepEqual(await owned(retry, a), [first]);
+  await assert.rejects(owned(retry, b), { code: "22023" });
+  await assert.rejects(owned(key, a), { code: "22023" });
+  await assert.rejects(submit({}, retry), { code: "22023" });
+  await assert.rejects(owned(randomUUID(), randomUUID()), { code: "23503" });
+  const [second] = await owned(randomUUID(), b);
+  assert.deepEqual(
+    (await history(a)).map((r) => r.id),
+    [first.receipt],
+  );
+  assert.deepEqual(
+    (await history(b)).map((r) => r.id),
+    [second.receipt],
+  );
+  assert.deepEqual(await history(null), []);
+  await db.exec("reset role");
+  await db.query("delete from auth.users where id=$1", [a]);
+  await db.exec("set role service_role");
+  assert.deepEqual(await history(a), []);
+  await db.exec("reset role");
+  console.log(
+    "Customer history, guest isolation, ownership and deletion checks passed.",
+  );
   console.log(
     "Request checks passed for all three forms, catalogue links, privacy, retries and rollback.",
   );

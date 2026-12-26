@@ -183,6 +183,7 @@ test.describe("phone", { tag: "@touch" }, () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/");
     await page.locator("header .accountLink").tap();
+    await page.getByRole("button", { name: "Preview sample visits" }).tap();
     await expect(page.locator(".visit")).toHaveCount(2);
     await page.locator(".visit .btn").tap();
     await page.locator(".starRow label").nth(3).tap();
